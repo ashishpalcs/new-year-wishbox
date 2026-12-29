@@ -43,7 +43,7 @@ const make = async (slug: string, unlockAt: Date) =>
 const card: Card = { design: "rangoli", sticker: "chai", font: "sign", title: "secret-title", song: "diya", custom: null };
 const bytes = (...b: number[]) => new Uint8Array(b);
 const wish = { card, message: "secret-words", senderName: "Ravi" as string | null, promise: "secret-promise", photo: bytes(1, 2, 3), voice: bytes(4, 5) };
-const send = (slug: string, more: Partial<Parameters<typeof store.addGift>[0]> = {}) => store.addGift({ ...wish, id: randomUUID(), slug, type: "star", ...more });
+const send = (slug: string, more: Partial<Parameters<typeof store.addGift>[0]> = {}, room = true) => store.addGift({ ...wish, id: randomUUID(), slug, type: "star", ...more }, room);
 const open = (slug: string) => pg.query("update boxes set unlock_at = now() - interval '1 minute' where slug = $1", [slug]);
 const count = async (sql: string, ...values: unknown[]) => (await pg.query(sql, values)).rows.length;
 
@@ -54,9 +54,9 @@ it("keeps everything sealed until the unlock time, and owners apart", async () =
   expect(await send("a", { id })).toBe("ok");
 
   // Whatever can be asked for before midnight holds no words, names, cards or photos.
-  const early = [await store.ownerGifts(a), await store.pulse(a), await store.receipts("a", [id]), await store.boxBySlug("a"), await store.countGifts(a)];
+  const early = [await store.ownerGifts(a), await store.pulse(a, 0), await store.receipts("a", [id]), await store.boxBySlug("a"), await store.countGifts(a)];
   expect(JSON.stringify(early)).not.toMatch(/secret|Ravi|rangoli|chai/);
-  expect(await store.pulse(a)).toEqual({ unlocked: false, gifts: [{ id, type: "star", opened: false }] });
+  expect(await store.pulse(a, 0)).toEqual({ slug: "a", unlocked: false, gifts: [{ id, type: "star", opened: false }] });
   expect(await store.openGift(a, id)).toBeNull();
   expect(await store.giftMedia(a, id, "photo")).toBeNull();
   expect(await store.openedGifts(a)).toEqual([]);
@@ -73,7 +73,7 @@ it("keeps everything sealed until the unlock time, and owners apart", async () =
   expect(await store.openedGifts(a)).toEqual([{ ...opened, id, type: "star" }]);
   expect(await store.giftMedia(a, id, "photo")).toEqual(bytes(1, 2, 3));
   expect(await store.giftMedia(a, id, "voice")).toEqual(bytes(4, 5));
-  expect((await store.pulse(a))?.gifts[0].opened).toBe(true);
+  expect((await store.pulse(a, 0))?.gifts[0].opened).toBe(true);
 });
 
 it("tells visitors only how many gifts there are, and how the box looks", async () => {
@@ -92,6 +92,25 @@ it("adds a gift once, however often it is sent", async () => {
   expect(await store.countGifts(a)).toBe(before + 1);
   expect(await count("select 1 from media where gift_id = $1", id)).toBe(2);
   expect(await send("b", { id })).toBe("taken"); // the same id for another box
+});
+
+it("updates a gift that is sent again, until it is opened", async () => {
+  const box = await make("again", new Date(Date.now() - 1000));
+  const id = randomUUID();
+  await send("again", { id });
+  const better = { id, type: "cake" as const, message: "better words", senderName: null, promise: null, photo: null, voice: bytes(7), card: { ...card, title: "New" } };
+  expect(await send("again", better)).toBe("ok");
+  expect(await store.ownerGifts(box)).toEqual([{ id, type: "cake", opened: false }]);
+  expect((await pg.query("select message, sender_name, card_title from gifts where id = $1", [id])).rows).toEqual([{ message: "better words", sender_name: null, card_title: "New" }]);
+  expect(await send("b", { id, message: "stolen" })).toBe("taken");
+
+  const seen = { message: "better words", senderName: null, promise: null, card: better.card, photo: false, voice: true, reply: null };
+  expect(await store.openGift(box, id)).toEqual(seen);
+  expect(await store.giftMedia(box, id, "voice")).toEqual(bytes(7));
+  expect(await send("again", better)).toBe("ok"); // nothing new
+  for (const change of [{ message: "too late" }, { voice: bytes(8) }, { voice: null }, { senderName: "Ravi" }]) expect(await send("again", { ...better, ...change })).toBe("opened");
+  expect(await store.openGift(box, id)).toEqual(seen);
+  expect(await store.giftMedia(box, id, "voice")).toEqual(bytes(7));
 });
 
 it("lets a friend take a gift back only while the box is shut", async () => {
@@ -154,9 +173,21 @@ it("changes a box, its private code and its link preview", async () => {
   const id = await make("change", new Date(Date.now() + HOUR));
   await store.changeBox(id, { name: "Asha Rao", greeting: "Hello", look: { theme: "night", wrap: "dots", topper: "bow" } });
   expect(await store.boxById(id)).toMatchObject({ ownerName: "Asha Rao", greeting: "Hello", look: { theme: "night", wrap: "dots", topper: "bow" }, preview: null });
-  await store.changeCode(id, "new-code");
-  expect(await store.boxIdByCodeHash("change")).toBeNull();
-  expect(await store.boxIdByCodeHash("new-code")).toBe(id);
+
+  const change = { id, slug: "change", version: 0, codeHash: "new-code" };
+  expect(await store.changeCode({ ...change, slug: "a" })).toBeNull(); // the page shows another box
+  expect(await store.boxByCodeHash("change")).toMatchObject({ version: 0, box: { id } });
+  expect(await store.changeCode(change)).toBe(1);
+  expect(await store.changeCode(change)).toBe(1); // the same once more, after a lost answer
+  expect(await store.changeCode({ ...change, codeHash: "stranger" })).toBeNull(); // still at the old version
+  expect(await store.boxByCodeHash("change")).toBeNull();
+  const found = (await store.boxByCodeHash("new-code"))!;
+  expect(found.version).toBe(1);
+  expect(found.box).toEqual(await store.boxById(id));
+  expect(await store.sessionSlug(id, 0)).toBeNull();
+  expect(await store.sessionSlug(id, 1)).toBe("change");
+  expect(await store.pulse(id, 0)).toBeNull();
+  expect((await store.pulse(id, 1))?.slug).toBe("change");
 
   await store.setBoxPreview(id, bytes(1));
   const first = (await store.boxById(id))!.preview;
@@ -177,7 +208,7 @@ it("handles missing and full boxes, and clears up after a deleted one", async ()
   await store.deleteBox(id);
   expect(await count("select 1 from gifts where box_id = $1", id)).toBe(0);
   expect(await count("select 1 from media where gift_id = $1", last)).toBe(0);
-  expect(await store.pulse(id)).toBeNull();
+  expect(await store.pulse(id, 0)).toBeNull();
 });
 
 it("keeps the wish when a box has all the photos it may hold", async () => {
@@ -186,15 +217,33 @@ it("keeps the wish when a box has all the photos it may hold", async () => {
     `with g as (insert into gifts (box_id, gift_type, message) select $1, 'star', 'x' from generate_series(1, $2::int) returning id)
      insert into media (gift_id, kind, bytes) select id, 'photo', '\\x01' from g`, [id, LIMITS.mediaPerBox]);
   const gift = randomUUID();
-  expect(await send("photos", { id: gift })).toBe("ok");
+  expect(await send("photos", { id: gift })).toBe("bare");
+  expect(await send("photos", { id: gift })).toBe("bare");
+  expect(await send("photos", { photo: null, voice: null })).toBe("ok");
+  const silent = randomUUID();
+  expect(await send("photos", { id: silent, message: "", photo: null })).toBe("no-media"); // never an empty card
+  expect(await count("select 1 from gifts where id = $1", silent)).toBe(0);
   expect(await store.openGift(id, gift)).toMatchObject({ message: "secret-words", photo: false, voice: false });
+});
+
+it("without room, still replaces and removes what a gift already has", async () => {
+  const box = await make("tight", new Date(Date.now() - 1000));
+  const id = randomUUID();
+  const spoken = { id, message: "", photo: null };
+  expect(await send("tight", spoken, false)).toBe("no-media");
+  expect(await send("tight", spoken)).toBe("ok");
+  expect(await send("tight", { ...spoken, voice: bytes(6) }, false)).toBe("ok");
+  expect(await send("tight", { id, photo: bytes(1), voice: null }, false)).toBe("bare");
+  expect(await send("tight", spoken, false)).toBe("no-media"); // the version before stays
+  expect(await store.openGift(box, id)).toMatchObject({ message: "secret-words", photo: false, voice: false });
 });
 
 it("keeps a card that is sent by its link, once, until its maker deletes it", async () => {
   const id = randomUUID();
   const sent = { ...wish, id, toName: "Dadi", preview: bytes(9), senderName: "Ravi" };
-  expect(await store.addCard({ ...sent, slug: "c1" })).toBe("c1");
-  expect(await store.addCard({ ...sent, slug: "c2" })).toBe("c1"); // sent again after a lost answer
+  expect(await store.addCard({ ...sent, slug: "c0", message: "" }, false)).toBeNull(); // no room for its voice
+  expect(await store.addCard({ ...sent, slug: "c1", message: "first", photo: null, preview: bytes(8) }, true)).toEqual({ slug: "c1", extras: true });
+  expect(await store.addCard({ ...sent, slug: "c2" }, true)).toEqual({ slug: "c1", extras: true }); // sent again after a lost answer
   const found = (await store.cardBySlug("c1"))!;
   expect(found).toMatchObject({ id, slug: "c1", toName: "Dadi", message: "secret-words", senderName: "Ravi", promise: "secret-promise", card, photo: true, voice: true });
   expect(found.preview).toBeTruthy();
@@ -207,11 +256,13 @@ it("keeps a card that is sent by its link, once, until its maker deletes it", as
   expect(await store.cardBySlug("c1")).toBeNull();
   expect(await count("select 1 from media where card_id = $1", id)).toBe(0);
 
-  await store.addCard({ ...sent, id: randomUUID(), slug: "older" });
-  await store.addCard({ ...sent, id: randomUUID(), slug: "newer" });
+  await store.addCard({ ...sent, id: randomUUID(), slug: "older" }, true);
+  await store.addCard({ ...sent, id: randomUUID(), slug: "newer" }, false);
   await pg.query("update cards set created_at = now() - interval '121 days' where slug = 'older'");
+  expect(await store.cardBySlug("older")).toBeNull(); // even before it is deleted
+  expect(await store.cardMedia("older", "photo")).toBeNull();
   await store.clearOldCards();
-  expect(await store.cardBySlug("older")).toBeNull();
+  expect(await count("select 1 from cards where slug = 'older'")).toBe(0);
   expect(await store.cardBySlug("newer")).not.toBeNull();
 });
 

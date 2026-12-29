@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { enterCode } from "@/app/actions";
 import { useEarlyText, useReady } from "@/lib/early";
-import { freshPage, keepMine, useMine } from "@/lib/phone";
+import { forgetMine, freshPage, keepMine, useMine, type Mine } from "@/lib/phone";
 import { ErrorText, OFFLINE } from "./ErrorText";
 import { Icon } from "./Icon";
 
@@ -11,6 +11,18 @@ const never = () => () => {};
 let link: string | undefined;
 /** The part after # in the link that owners send to themselves. It never leaves the phone by itself. */
 const codeInLink = () => (link ??= decodeURIComponent(location.hash.slice(1)).slice(0, 20));
+
+/** Opens a box from this phone's list. A new code whose answer got lost may be the right one by now. */
+export async function enterMine({ slug, code, next }: Mine) {
+  let r = await enterCode(code);
+  if (!r.ok && r.gone && next) r = await enterCode(next);
+  if (r.ok) keepMine({ slug: r.slug, code: r.code, name: r.name, year: r.year });
+  else if (r.gone) {
+    forgetMine(slug);
+    return { ...r, error: "This box was deleted, or it has a new code." };
+  }
+  return r;
+}
 
 export function CodeForm() {
   const given = useSyncExternalStore(never, codeInLink, () => "");
@@ -27,13 +39,13 @@ export function CodeForm() {
     if (location.hash) history.replaceState(null, "", location.pathname);
   }, []);
 
-  const enter = (value: string) =>
+  const enter = (box: string | Mine) =>
     start(async () => {
       setError("");
       try {
-        const r = await enterCode(value);
+        const r = typeof box === "string" ? await enterCode(box) : await enterMine(box);
         if (!r.ok) return setError(r.error);
-        keepMine({ slug: r.slug, code: r.code, name: r.name, year: r.year });
+        if (typeof box === "string") keepMine({ slug: r.slug, code: r.code, name: r.name, year: r.year });
         freshPage("/my-box");
         await new Promise(() => {});
       } catch {
@@ -44,7 +56,7 @@ export function CodeForm() {
   return (
     <div className="space-y-4">
       {mine.map((box) => (
-        <button key={box.slug} type="button" className="panel flex w-full cursor-pointer items-center justify-between gap-3 py-4 text-left text-lg font-semibold hover:bg-dusk" disabled={pending} onClick={() => enter(box.code)}>
+        <button key={box.slug} type="button" className="panel flex w-full cursor-pointer items-center justify-between gap-3 py-4 text-left text-lg font-semibold hover:bg-dusk" disabled={pending} onClick={() => enter(box)}>
           <span className="min-w-0 break-words">{box.name}&rsquo;s wish box</span>
           <Icon name="next" className="text-gold" />
         </button>

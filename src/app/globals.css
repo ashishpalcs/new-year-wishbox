@@ -67,6 +67,8 @@ input:autofill {
   }
   .field {
     @apply w-full rounded-xl border border-line bg-night px-4 py-3 text-lg text-cream placeholder:text-mist/70;
+    /* So that a field the browser scrolls to never lands behind the bar at the bottom. */
+    scroll-margin-block: 6rem 9rem;
   }
   .panel {
     @apply rounded-3xl bg-panel p-6 sm:p-8;

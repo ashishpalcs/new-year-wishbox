@@ -24,7 +24,7 @@ export default function Home() {
     <>
       <div className="text-center">
         <Greeting />
-        <h1 className="mx-auto max-w-lg text-5xl sm:text-6xl">Wishes, sealed till midnight</h1>
+        <h1 className="mx-auto max-w-lg text-4xl min-[380px]:text-5xl sm:text-6xl">Wishes, sealed till midnight</h1>
       </div>
       <Scene look={PLAIN_LOOK} open lights={9} size="big" hint />
       <HomeActions />

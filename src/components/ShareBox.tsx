@@ -1,7 +1,7 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { LoadNote, useLoaded } from "@/lib/load";
 import type { Look } from "@/lib/options";
 import type { PosterSource } from "@/lib/poster/types";
 import { boxText, whatsapp } from "@/lib/share-text";
@@ -9,19 +9,29 @@ import { CopyButton, useOrigin } from "./CopyButton";
 import { Icon, type IconName } from "./Icon";
 import { Sheet } from "./Sheet";
 
-const ShareStudio = dynamic(() => import("./ShareStudio").then((m) => m.ShareStudio), { ssr: false });
-const QrCode = dynamic(() => import("./QrCode").then((m) => m.QrCode), { ssr: false });
+const loadStudio = () => import("./ShareStudio").then((m) => m.ShareStudio);
+const loadQrCode = () => import("./QrCode").then((m) => m.QrCode);
 const never = () => () => {};
 const DAY = 24 * 60 * 60_000;
 
 /** One gold button that sends the link on WhatsApp, and three small ones for everything else. */
 export function SharePanel({ label, text, url, source, extra }: { label: string; text: string; url: string; source: PosterSource; /** The third small button. */ extra: "qr" | "picture" }) {
   const [view, setView] = useState<"status" | "chat" | "qr" | null>(null);
+  const studio = useLoaded(loadStudio);
+  const qrCode = useLoaded(loadQrCode);
+  const [ShareStudio, QrCode] = [studio.value, qrCode.value];
   // The page stays in memory when it is left; its windows should not.
   useLayoutEffect(() => () => setView(null), []);
   const small = "flex min-h-18 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl bg-panel px-1 text-center text-sm font-semibold hover:bg-dusk";
   const button = (to: "status" | "chat" | "qr", icon: IconName, name: string) => (
-    <button type="button" className={small} onClick={() => setView(to)}>
+    <button
+      type="button"
+      className={small}
+      onClick={() => {
+        setView(to);
+        void (to === "qr" ? qrCode : studio).open();
+      }}
+    >
       <Icon name={icon} className="size-6 text-gold" />
       {name}
     </button>
@@ -39,8 +49,9 @@ export function SharePanel({ label, text, url, source, extra }: { label: string;
         </CopyButton>
         {extra === "qr" ? button("qr", "qr", "QR code") : button("chat", "camera", "As a picture")}
       </div>
-      {(view === "status" || view === "chat") && <ShareStudio source={source} caption={text} url={url} start={view} onClose={() => setView(null)} />}
-      {view === "qr" && (
+      {(view === "status" || view === "chat") && (ShareStudio ? <ShareStudio source={source} caption={text} url={url} start={view} onClose={() => setView(null)} /> : <LoadNote state={studio.state} />)}
+      {view === "qr" && !QrCode && <LoadNote state={qrCode.state} />}
+      {view === "qr" && QrCode && (
         <Sheet title="Scan to leave a wish" onClose={() => setView(null)}>
           <QrCode text={url} className="mx-auto w-full max-w-72" />
           <p className="mt-4 text-center text-mist">Friends beside you can point their camera here.</p>

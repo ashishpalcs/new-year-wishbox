@@ -5,9 +5,9 @@ import { isSongKey } from "./songs";
 import { isTimeZone } from "./unlock";
 import { isVoice } from "./voice";
 
-// Postgres text cannot hold NUL; the other control characters are never useful.
+// Postgres cannot hold NUL or half an emoji; the other control characters are never useful.
 const clean = (s: string) =>
-  s.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "").trim();
+  s.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "").replace(/\p{Surrogate}/gu, "").trim();
 const text = (max: number, tooLong: string) =>
   z.string().max(max * 4).transform(clean).pipe(z.string().max(max, tooLong));
 const line = (max: number, tooLong: string) =>

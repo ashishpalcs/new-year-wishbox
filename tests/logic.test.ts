@@ -47,9 +47,19 @@ describe("codes and sessions", () => {
     expect(auth.hashCode(` ${code.toLowerCase().replaceAll("-", " ")} `)).toBe(auth.hashCode(code));
     expect(auth.hashCode(code)).not.toContain(auth.normalizeCode(code));
   });
+  it("takes only codes that look like ours from a phone", () => {
+    expect(auth.isCode(auth.newCode())).toBe(true);
+    for (const wrong of ["", "ABCD-EFGH-JKM", "abcd-efgh-jkmn", "ABCD-EFGH-JKLM", "ABCDEFGHJKMN", " ABCD-EFGH-JKMN", "ABCD-EFGH-JKMN\n", null, 1]) expect(auth.isCode(wrong)).toBe(false);
+  });
   it("rejects altered sessions", () => {
-    const s = auth.signSession("box-a");
-    expect(auth.readSession(s)).toBe("box-a");
+    const s = auth.signSession({ id: "box-a", version: 0 });
+    expect(s).toBe(`box-a.${auth.keyedHash("session", "box-a")}`); // as signed since the first version
+    expect(auth.readSession(s)).toEqual({ id: "box-a", version: 0 });
+    const newer = auth.signSession({ id: "box-a", version: 2 });
+    expect(auth.readSession(newer)).toEqual({ id: "box-a", version: 2 });
+    expect(auth.readSession(newer.replace(".2.", ".3."))).toBeNull();
+    expect(auth.readSession(newer.replace(".2.", "."))).toBeNull();
+    expect(auth.readSession(s.replace("box-a.", "box-a.0."))).toBeNull();
     expect(auth.readSession(s.replace("box-a", "box-b"))).toBeNull();
     expect(auth.readSession("box-a")).toBeNull();
     expect(auth.readSession(undefined)).toBeNull();
@@ -130,6 +140,10 @@ describe("gift form", () => {
   });
   it("keeps line breaks in messages", () => {
     expect(giftSchema.parse({ ...gift, message: "a\r\nb" }).message).toBe("a\nb");
+  });
+  it("removes half an emoji, which the database refuses", () => {
+    const out = giftSchema.parse({ ...gift, message: "hi \ud83c", card: { ...card, title: "\udf89 yes 🎉" } });
+    expect([out.message, out.card.title]).toEqual(["hi", "yes 🎉"]);
   });
 });
 

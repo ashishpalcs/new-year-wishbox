@@ -122,15 +122,15 @@ function Ready(box: Created) {
   const heading = useRef<HTMLHeadingElement>(null);
   const share = useRef<HTMLHeadingElement>(null);
 
-  const { look, name, year, unlocked } = box;
+  const { slug, look, name, year, unlocked } = box;
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
     // Drawn now, so it is there when the link is sent a minute later.
-    void sendBoxPreview({ look, name, year, unlocked });
+    void sendBoxPreview({ slug, look, name, year, unlocked });
     void import("canvas-confetti").then(({ default: confetti }) =>
       confetti({ particleCount: 90, spread: 100, startVelocity: 34, gravity: 0.8, ticks: 160, origin: { y: 0.3 }, disableForReducedMotion: true, colors: ["#f6c453", "#ff8a5c", "#fff4e0", "#e8718a"] }),
     ).catch(() => {});
-  }, [look, name, year, unlocked]);
+  }, [slug, look, name, year, unlocked]);
   useEffect(() => {
     if (saved) share.current?.focus({ preventScroll: true });
   }, [saved]);

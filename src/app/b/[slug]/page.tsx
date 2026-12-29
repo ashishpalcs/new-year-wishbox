@@ -11,6 +11,19 @@ type Props = { params: Promise<{ slug: string }> };
 // The page and its metadata ask for the same box.
 const findBox = cache(boxBySlug);
 
+/**
+ * Runs long before React has arrived: it keeps a tap on a gift for useEarlyTap and shows that it was felt.
+ * The tap goes no further, so that it cannot count twice.
+ */
+const EARLY_TAPS = `addEventListener("click", (window.earlyTaps = function (e) {
+  var gift = e.target.closest && e.target.closest("[data-gift]");
+  if (!gift) return;
+  e.stopPropagation();
+  document.querySelectorAll("[data-tapped]").forEach(function (g) { g.removeAttribute("data-tapped"); });
+  gift.setAttribute("data-tapped", "");
+  window.earlyTaps.gift = gift.getAttribute("data-gift");
+}), true)`;
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const box = await findBox(slug);
@@ -32,9 +45,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default function Page({ params }: Props) {
   return (
-    <Suspense fallback={<p className="py-20 text-center text-mist">Finding the box…</p>}>
-      <Box params={params} />
-    </Suspense>
+    <>
+      <script dangerouslySetInnerHTML={{ __html: EARLY_TAPS }} />
+      <Suspense fallback={<p className="py-20 text-center text-mist">Finding the box…</p>}>
+        <Box params={params} />
+      </Suspense>
+    </>
   );
 }
 

@@ -109,3 +109,15 @@ export function useDraft(key: string) {
   }, [key]);
   return { draft, restored, change, clear };
 }
+
+/* The steps in the phone's history, so that its back button goes one step back and not off the page. */
+type Step = { wishboxStep?: number; wishboxDepth?: number; wishboxPreview?: boolean } | null;
+const here = () => history.state as Step;
+/** How many entries were added on this page. A kept draft may begin in the middle, without any. */
+export const depth = () => here()?.wishboxDepth ?? 0;
+export function enter(from: number, to: number, preview = false) {
+  const wishboxDepth = depth();
+  history.replaceState({ ...here(), wishboxStep: from, wishboxDepth, wishboxPreview: false }, "");
+  history.pushState({ ...here(), wishboxStep: to, wishboxDepth: wishboxDepth + 1, wishboxPreview: preview }, "");
+}
+export const inPreview = () => here()?.wishboxPreview === true;

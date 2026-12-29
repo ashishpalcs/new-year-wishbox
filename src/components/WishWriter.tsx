@@ -23,6 +23,8 @@ function Ideas({ reader, year, message, onUse }: { reader: string; year: number;
   // Without a name on the card, the wishes that speak to someone by name make no sense.
   const list = WISHES[who][lang].filter((w) => reader || !w.includes("{name}"));
   const idea = fill(list[turn % list.length], reader, year);
+  const joined = message.trim() ? `${message.trim()}\n\n${idea}` : idea;
+  const fits = joined.length <= LIMITS.message;
   return (
     <div className="step space-y-3 rounded-2xl bg-night p-4">
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Who is it for?">
@@ -38,8 +40,8 @@ function Ideas({ reader, year, message, onUse }: { reader: string; year: number;
         <button type="button" className="btn-quiet" onClick={() => setTurn(turn + 1)}>
           Another one
         </button>
-        <button type="button" className="btn-quiet border-gold" onClick={() => onUse(message.trim() ? `${message.trim()}\n\n${idea}` : idea)}>
-          {message.trim() ? "Add to my wish" : "Use this"}
+        <button type="button" className="btn-quiet border-gold" disabled={!fits} onClick={() => onUse(joined)}>
+          {!fits ? "No room for this one" : message.trim() ? "Add to my wish" : "Use this"}
         </button>
       </div>
       {!message.trim() && (
@@ -105,14 +107,6 @@ export function WishWriter({ draft, change, reader, asks, year, canHide, onPrevi
   return (
     <div className="space-y-6">
       <div>
-        <WishCard card={{ ...card, title: card.title.trim() || DEFAULT_TITLE }} open to={reader} message={message || (draft.voice ? "" : "Your wish appears here.")} from={from} preview className="mx-auto w-full max-w-64" />
-        <button type="button" className="link mx-auto mt-3 flex min-h-11 items-center gap-2 px-3" onClick={onPreview}>
-          <Icon name="play" className="text-gold" />
-          {reader ? <>See it as {reader} will</> : "See how it opens"}
-        </button>
-      </div>
-
-      <div>
         {asks && <p className="mb-3 break-words text-mist">{reader} asks: “{asks}”</p>}
         <label className="block">
           <span className="mb-1.5 block font-semibold">Your wish</span>
@@ -130,6 +124,14 @@ export function WishWriter({ draft, change, reader, asks, year, canHide, onPrevi
           )}
         </div>
         {helping && <Ideas reader={reader} year={year} message={message} onUse={(m) => { change({ message: m }); setHelping(false); }} />}
+      </div>
+
+      <div>
+        <WishCard card={{ ...card, title: card.title.trim() || DEFAULT_TITLE }} open to={reader} message={message || (draft.voice ? "" : "Your wish appears here.")} from={from} preview className="mx-auto w-full max-w-64" />
+        <button type="button" className="link mx-auto mt-3 flex min-h-11 items-center gap-2 px-3" onClick={onPreview}>
+          <Icon name="play" className="text-gold" />
+          {reader ? <>See it as {reader} will</> : "See how it opens"}
+        </button>
       </div>
 
       <div className="space-y-3">

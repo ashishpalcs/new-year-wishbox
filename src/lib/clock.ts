@@ -36,28 +36,30 @@ export function checkClock() {
 
 /**
  * Calls `tick` with the whole seconds left until `to` each time that number changes, and at once when a sleeping phone wakes up.
- * Zero comes last, only while the page is being looked at, and only after the phone's clock has been checked,
- * so a phone that runs fast never gets there early. Returns the way to stop.
+ * The phone's clock is checked at the start, and again in the last hour in case there was no signal before.
+ * Zero comes last, only while the page is being looked at, and only after both checks, so a phone that runs fast never gets there early. Returns the way to stop.
  */
 export function countTo(to: number, tick: (left: number) => void, checked = false) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let last = -1;
-  let asked = checked;
+  let checks = checked ? 2 : 0;
+  let asking = false;
   let stopped = false;
   const run = () => {
     clearTimeout(timer);
     if (stopped || document.hidden) return;
     const ms = to - clockNow();
-    if (!asked && ms < 3_600_000) {
-      asked = true;
+    if (!asking && (checks === 0 || (checks === 1 && ms < 3_600_000))) {
+      asking = true;
       void checkClock().then(() => {
-        checked = true;
+        asking = false;
+        checks++;
         run();
       });
     }
     const left = secondsLeft(to);
     if (left) timer = setTimeout(run, ms % 1000 || 1000);
-    if (left !== last && (left || checked)) tick((last = left));
+    if (left !== last && (left || checks === 2)) tick((last = left));
   };
   timer = setTimeout(run);
   document.addEventListener("visibilitychange", run);

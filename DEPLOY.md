@@ -124,7 +124,8 @@ Then delete the test box under **Box settings** on the **My box** page and make 
 1. In Vercel, open **Settings**, then **Domains**, add your domain and follow the instructions.
 2. In **Settings**, then **Environment Variables**, add `NEXT_PUBLIC_SITE_URL` with the full address,
    for example `https://example.com`.
-3. Redeploy as in step 7.
+3. Open **Deployments**, then the **...** menu of the newest one, and choose **Redeploy**.
+   The new address is used only after that.
 
 ---
 

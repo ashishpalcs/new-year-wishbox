@@ -20,6 +20,22 @@
   overflow: hidden auto;
   overscroll-behavior: contain;
 }
+/* On a phone held sideways everything scrolls together, except the way out. */
+@media (max-height: 30rem) {
+  .stage[open] {
+    display: block;
+    overflow: hidden auto;
+  }
+  .stage-top {
+    position: sticky;
+    z-index: 20;
+    top: 0;
+    background: #330e13;
+  }
+  .stage-middle {
+    overflow: visible;
+  }
+}
 @keyframes stage {
   from {
     opacity: 0;
@@ -31,6 +47,19 @@
   animation: reveal-card 0.7s cubic-bezier(0.25, 1.35, 0.5, 1) backwards;
 }
 .reveal-extras {
+  animation: reveal-extras 0.8s 1.9s ease-out backwards;
+}
+/* Names what still lies below, at the lower edge of the window, over the card. */
+.reveal-more {
+  display: none;
+}
+.stage .reveal-more {
+  position: sticky;
+  z-index: 10;
+  bottom: 2.75rem;
+  display: flex;
+  justify-content: center;
+  height: 0;
   animation: reveal-extras 0.8s 1.9s ease-out backwards;
 }
 @keyframes reveal-card {

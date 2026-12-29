@@ -61,7 +61,7 @@ src/components/art/          the drawings
 
 - **boxes:** slug, owner, line for friends, look, time zone, opening time, hash of the private code
 - **gifts:** box, kind of gift, card, message, promise, sender (empty if anonymous), when it was opened, the owner's answer
-- **cards:** cards sent on their own; deleted after about four months
+- **cards:** cards sent on their own; they stop opening after about four months and are then deleted
 - **media:** photos, voice wishes and link previews, apart from the rest so that lists never load them
 - **rate_limits:** counts of recent actions
 
@@ -71,10 +71,11 @@ src/components/art/          the drawings
 2. What is in a gift is withheld by the server until the box opens, not just hidden on screen. One query reads it,
    and it checks the owner and the time.
 3. The private code is 12 random characters, stored only as a keyed hash. Entering it sets a signed, HTTP-only cookie.
-   There is no email or login, so a lost code cannot be recovered; the phone that made the box remembers it, and the
+   A new code ends the sessions on all other phones. There is no email or login, so a lost code cannot be recovered; the phone that made the box remembers it, and the
    owner is asked to keep it before anything else.
 4. `APP_SECRET` never changes after launch. All codes depend on it.
-5. A gift has an id made by the friend's phone, so sending it again after a lost signal never makes two.
+5. A gift has an id made by the friend's phone, so sending it again after a lost signal never makes two. Until it
+   is opened, the version sent last counts.
 6. Actions are rate limited by a scrambled network address, which is deleted after a day. A right code always works.
 7. Text is shown as text only. Photos and voices are checked byte by byte and served under one fixed type.
 8. Box and card pages stay out of search engines.
@@ -89,7 +90,7 @@ is remembered; every card can carry a song, or a tune its sender made.
 ## Limits
 
 500 gifts in a box, 500 characters in a wish, 15 seconds of voice, photos of about 100 kB. The free database holds
-500 MB: from 380 MB on, photos and voices are left out while wishes in words still arrive.
+500 MB: from 340 MB of photos and voices on, new photos and voices are left out while wishes in words still arrive.
 
 ## Checks
 

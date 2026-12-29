@@ -1,7 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useEffectEvent, useState, useTransition } from "react";
 import { deleteGift, openGift, reactTo } from "@/app/actions";
 import { CardReveal, isStill } from "@/components/CardReveal";
 import { ErrorText } from "@/components/ErrorText";
@@ -9,11 +8,12 @@ import { Gift } from "@/components/Gift";
 import { Icon } from "@/components/Icon";
 import { Stage } from "@/components/Stage";
 import { REACTION_ART } from "@/components/art/reactions";
+import { LoadNote, useLoaded } from "@/lib/load";
 import { music } from "@/lib/music";
 import { REACTION_KEYS, REACTIONS, type Reaction } from "@/lib/options";
 import type { OpenedGift, OwnerGift } from "@/lib/store";
 
-const ShareStudio = dynamic(() => import("@/components/ShareStudio").then((m) => m.ShareStudio), { ssr: false });
+const loadStudio = () => import("@/components/ShareStudio").then((m) => m.ShareStudio);
 
 /** One gift after another, without going back to the box in between. */
 export function Story({ gifts, first, owner, year, onOpened, onDeleted, onClose }: {
@@ -70,10 +70,13 @@ function OpenedCard({ gift, title, quick, owner, year, onOpened, onDeleted, onNe
   const [error, setError] = useState("");
   const [tries, setTries] = useState(0);
   const [sharing, setSharing] = useState(false);
+  const studio = useLoaded(loadStudio);
+  const ShareStudio = studio.value;
   const [more, setMore] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [pending, start] = useTransition();
 
+  const opened = useEffectEvent(onOpened);
   // The gift shakes for at least a moment, then its card appears.
   useEffect(() => {
     let live = true;
@@ -86,7 +89,7 @@ function OpenedCard({ gift, title, quick, owner, year, onOpened, onDeleted, onNe
         if (!r.ok) return setError(r.error);
         setInside(r.gift);
         music.chime();
-        onOpened(id);
+        opened(id);
       })
       .catch(() => live && setError("No signal. This gift is still safe."))
       .finally(() => clearInterval(bumps));
@@ -94,7 +97,7 @@ function OpenedCard({ gift, title, quick, owner, year, onOpened, onDeleted, onNe
       live = false;
       clearInterval(bumps);
     };
-  }, [id, again, quick, tries, onOpened]);
+  }, [id, again, quick, tries]);
 
   const remove = () =>
     start(async () => {
@@ -115,19 +118,20 @@ function OpenedCard({ gift, title, quick, owner, year, onOpened, onDeleted, onNe
       onClose={onClose}
       foot={
         inside && (
-          <div className="step space-y-3">
+          <div className="step space-y-1 [@media(min-height:44rem)]:space-y-3">
             <Answer id={id} given={inside.reply} />
             <button type="button" className="btn w-full" onClick={onNext ?? onClose}>
               {onNext ? "Open the next gift" : again ? "Back to my box" : "That was the last one"}
             </button>
             <div className="flex justify-center gap-x-3">
-              <button type="button" className="link flex min-h-11 items-center gap-2 px-2" onClick={() => setSharing(true)}>
+              <button type="button" className="link flex min-h-11 items-center gap-2 px-2" onClick={() => { setSharing(true); void studio.open(); }}>
                 <Icon name="share" className="text-gold" /> Save or share
               </button>
               <button type="button" className="link flex min-h-11 items-center gap-2 px-2" aria-expanded={more} onClick={() => setMore(!more)}>
                 <Icon name="more" className="text-gold" /> More
               </button>
             </div>
+            {sharing && !ShareStudio && <LoadNote state={studio.state} />}
             {more && !deleting && (
               <button type="button" className="link mx-auto flex min-h-11 items-center gap-2 px-2" onClick={() => setDeleting(true)}>
                 <Icon name="trash" /> Delete this card
@@ -174,10 +178,10 @@ function OpenedCard({ gift, title, quick, owner, year, onOpened, onDeleted, onNe
           )}
         </div>
       )}
-      {sharing && inside && (
+      {sharing && ShareStudio && inside && (
         <ShareStudio
           source={{ kind: "card", card: inside.card, to: owner, message: inside.message, from: sender ?? "Anonymous", promise: inside.promise, photo: inside.photo ? `/api/gift/${id}/photo` : null, year }}
-          caption={sender ? `A New Year wish from ${sender}. Thank you!` : "A New Year wish from my box."}
+          caption={sender ? `A New Year wish from ${sender}. Thank you! ${location.origin}` : `A New Year wish from my box. ${location.origin}`}
           url={location.origin}
           onClose={() => setSharing(false)}
         />
@@ -217,7 +221,7 @@ function Answer({ id, given }: { id: string; given: Reaction | null }) {
           </button>
         ))}
       </div>
-      <p className="min-h-5 text-center text-sm text-mist" aria-live="polite">
+      <p className="text-center text-sm text-mist" aria-live="polite">
         {note}
       </p>
     </div>

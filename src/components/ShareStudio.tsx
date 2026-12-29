@@ -6,7 +6,8 @@ import { music } from "@/lib/music";
 import { MOOD_KEYS, MOODS, type Mood, type PosterOptions, type PosterSource } from "@/lib/poster/types";
 import type { Video } from "@/lib/poster/video";
 import { copyText, mainLabel, nextStep, readPhone, savedText, saveFile, shareFile, waitText, type Choice, type Phone } from "@/lib/share";
-import { whatsapp } from "@/lib/share-text";
+import { statusText, whatsapp } from "@/lib/share-text";
+import { useOrigin } from "./CopyButton";
 import { Icon } from "./Icon";
 import { Segments } from "./Segments";
 import { Sheet } from "./Sheet";
@@ -106,7 +107,7 @@ function useClip(source: PosterSource, options: PosterOptions, wanted: boolean, 
 }
 
 /** The window for sending a picture or a video to WhatsApp. `caption` holds the link, `url` is the link alone. */
-export function ShareStudio({ source: given, caption, url, start = "status", onClose }: { source: PosterSource; caption: string; url: string; start?: Spot; onClose: () => void }) {
+export function ShareStudio({ source: given, caption: words, url: link, start = "status", onClose }: { source: PosterSource; caption: string; url: string; start?: Spot; onClose: () => void }) {
   const [source] = useState(given); // A new gift arriving meanwhile must not redraw the picture.
   const card = source.kind === "card" ? source : null;
   const has = { names: !!(card?.to || card?.from), wish: !!card?.message.trim(), photo: !!card?.photo };
@@ -114,6 +115,11 @@ export function ShareStudio({ source: given, caption, url, start = "status", onC
   const known = useSyncExternalStore(never, () => (phone ??= readPhone()), () => ANY);
 
   const [spot, setSpot] = useState<Spot>(start);
+  const origin = useOrigin();
+  // The link of a card opens all of it, whatever the picture shows. That is for a chat, not for everyone.
+  const open = !!card && spot === "status";
+  const url = open ? `${origin}/card` : link;
+  const caption = open ? statusText(url) : words;
   const [mood, setMood] = useState<Mood>("midnight");
   // Everyone in the phone book can see a Status, so names on a card are left out there at first.
   const [names, setNames] = useState({ status: !card, chat: true });
@@ -177,8 +183,8 @@ export function ShareStudio({ source: given, caption, url, start = "status", onC
     if (await copyText(text, button)) setNote({ text: message, good: true });
     else setByHand(text);
   };
-  const share = async (words: string) => {
-    const end = await shareFile(file!, words, able.apple);
+  const share = async () => {
+    const end = await shareFile(file!, caption, able.apple);
     setLate(end === "late" && !late);
     if (end === "sent") {
       setNote({ text: "Lovely. It is on its way.", good: true });
@@ -198,7 +204,7 @@ export function ShareStudio({ source: given, caption, url, start = "status", onC
     if (!able.shares) return save();
     // Both have to begin inside this tap. Copying goes first, because sharing uses the tap up.
     if (able.apple) void copy(caption, e.currentTarget, "The link is copied. Paste it as the caption.");
-    void share(caption);
+    void share();
   };
 
   const quiet = "flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-2.5 transition-colors hover:bg-dusk disabled:opacity-60";

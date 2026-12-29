@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { music } from "@/lib/music";
 import type { Card } from "@/lib/options";
+import { Icon } from "./Icon";
 import { PhotoPrint } from "./PhotoPrint";
 import { VoicePlayer } from "./VoicePlayer";
 import { PromiseTicket, WishCard } from "./WishCard";
@@ -24,6 +25,8 @@ export const isStill = () => matchMedia("(prefers-reduced-motion: reduce)").matc
  */
 export function CardReveal({ wish, to, hold = 1800, preview, started }: { wish: Revealed; to?: string; hold?: number; preview?: boolean; started?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [seen, setSeen] = useState(false);
+  const below = useRef<HTMLDivElement>(null);
   const { song } = wish.card;
 
   useEffect(() => {
@@ -35,15 +38,37 @@ export function CardReveal({ wish, to, hold = 1800, preview, started }: { wish: 
   }, [open, song, started]);
 
   const sender = wish.senderName ?? "Someone";
-  const extras = !!(wish.photo || wish.voice || wish.promise);
+  const extras = [wish.photo && "photo", wish.voice && "voice", wish.promise && "promise"].filter((x) => typeof x === "string").join(", ").replace(/, (\w+)$/, " and $1");
+  const hinting = open && !!extras && !seen;
+  useEffect(() => {
+    if (!hinting || !below.current || !("IntersectionObserver" in window)) return;
+    const watch = new IntersectionObserver(([e]) => e.isIntersecting && e.intersectionRatio >= 0.35 && setSeen(true), { threshold: [0.35, 0.5] });
+    watch.observe(below.current);
+    return () => watch.disconnect();
+  }, [hinting]);
   return (
     <div className="reveal mx-auto w-full max-w-88" data-open={open}>
       <div className="reveal-card relative">
         <WishCard card={wish.card} open={open} to={to} message={wish.message} from={wish.senderName ? `From ${wish.senderName}` : "Anonymous"} preview={preview} />
         {!open && <button type="button" className="absolute inset-0 cursor-pointer" aria-label="Open the card" onClick={() => setOpen(true)} />}
       </div>
+      {hinting && (
+        <div className="reveal-more">
+          <button
+            type="button"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-gold bg-night px-4 font-semibold text-gold"
+            onClick={() => {
+              below.current?.focus({ preventScroll: true });
+              below.current?.scrollIntoView({ behavior: isStill() ? "auto" : "smooth", block: "start" });
+            }}
+          >
+            {extras[0].toUpperCase() + extras.slice(1)} below
+            <Icon name="next" className="rotate-90" />
+          </button>
+        </div>
+      )}
       {extras && open && (
-        <div className="reveal-extras mt-5 space-y-5">
+        <div ref={below} tabIndex={-1} className="reveal-extras mt-5 scroll-mt-16 space-y-5 outline-none">
           {wish.voice && <VoicePlayer source={wish.voice} label={`Voice wish from ${sender}`} />}
           <div className="flex flex-wrap items-center justify-center gap-5">
             {wish.photo && <PhotoPrint source={wish.photo} alt={`Photo from ${sender}`} className="w-44" />}

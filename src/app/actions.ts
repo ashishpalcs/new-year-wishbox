@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { COOKIE, currentBox, hashCode, newCode, newSlug, normalizeCode, signSession } from "@/lib/auth";
+import { COOKIE, cookieSession, currentBox, hashCode, isCode, newCode, newSlug, normalizeCode, ownBox, signSession } from "@/lib/auth";
 import { REACTION_KEYS, type Reaction } from "@/lib/options";
 import { allowed } from "@/lib/rate-limit";
 import * as store from "@/lib/store";
@@ -16,8 +16,8 @@ const SLOW_DOWN = "Too many tries from this network. Wait a while, then try agai
 const SIGNED_OUT = "Enter your private code again to do this.";
 const isId = (id: unknown) => z.uuid().safeParse(id).success;
 
-async function startSession(boxId: string) {
-  (await cookies()).set(COOKIE, signSession(boxId), {
+async function startSession(id: string, version: number) {
+  (await cookies()).set(COOKIE, signSession({ id, version }), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -27,6 +27,7 @@ async function startSession(boxId: string) {
 }
 
 /* ---------- The owner's box ---------- */
+// What changes the whole box names it by its slug, because all tabs share one cookie.
 
 export async function createBox(input: z.input<typeof createBoxSchema>) {
   const parsed = createBoxSchema.safeParse(input);
@@ -38,12 +39,12 @@ export async function createBox(input: z.input<typeof createBoxSchema>) {
   const code = newCode();
   const opens = unlockAt(new Date(), timezone);
   const box = await store.insertBox({ ...parsed.data, slug, unlockAt: opens, codeHash: hashCode(code) });
-  await startSession(box.id);
+  await startSession(box.id, 0);
   return { ...done, slug, code, name, year: localYear(opens, timezone), unlockAt: opens.getTime(), unlocked: box.unlocked };
 }
 
-export async function changeBox(input: z.input<typeof boxSchema>) {
-  const id = await currentBox();
+export async function changeBox(slug: string, input: z.input<typeof boxSchema>) {
+  const id = await ownBox(slug);
   if (!id) return fail(SIGNED_OUT);
   const parsed = boxSchema.safeParse(input);
   if (!parsed.success) return fail(firstError(parsed.error));
@@ -52,30 +53,36 @@ export async function changeBox(input: z.input<typeof boxSchema>) {
 }
 
 /** The picture above the box's link in WhatsApp, drawn by the owner's phone. */
-export async function savePreview(input: Uint8Array<ArrayBuffer>) {
-  const id = await currentBox();
+export async function savePreview(slug: string, input: Uint8Array<ArrayBuffer>) {
+  const id = await ownBox(slug);
   const parsed = previewSchema.safeParse(input);
   if (!id || !parsed.success || !parsed.data || !(await allowed("preview")) || !(await store.hasRoom())) return fail("The preview was not kept.");
   await store.setBoxPreview(id, parsed.data);
   return done;
 }
 
+/** `gone` is set only when it is certain that no box has this code. */
+const noEntry = (error: string, gone?: true): Failure & { gone?: true } => ({ ...fail(error), gone });
+
 export async function enterCode(input: string) {
   const code = normalizeCode(String(input).slice(0, 40));
-  if (code.length !== 12) return fail("Codes have 12 letters and numbers. Check yours and try again.");
-  const id = await store.boxIdByCodeHash(hashCode(code));
+  if (code.length !== 12) return noEntry("Codes have 12 letters and numbers. Check yours and try again.");
+  const found = await store.boxByCodeHash(hashCode(code));
   // A right code always works; only wrong ones are counted.
-  if (!id) return fail((await allowed("code")) ? "No box matches that code. Check it and try again." : SLOW_DOWN);
-  await startSession(id);
-  const box = (await store.boxById(id))!;
+  if (!found) return (await allowed("code")) ? noEntry("No box matches that code. Check it and try again.", true) : noEntry(SLOW_DOWN);
+  const { box, version } = found;
+  await startSession(box.id, version);
   return { ...done, code: code.match(/.{4}/g)!.join("-"), slug: box.slug, name: box.ownerName, year: localYear(box.unlockAt, box.timezone) };
 }
 
-export async function newPrivateCode() {
-  const id = await currentBox();
-  if (!id) return fail(SIGNED_OUT);
-  const code = newCode();
-  await store.changeCode(id, hashCode(code));
+/** The phone makes the code and keeps it before asking, so a lost answer never locks the owner out. */
+export async function newPrivateCode(slug: string, code: string) {
+  const session = await cookieSession();
+  if (!session) return fail(SIGNED_OUT);
+  if (!isCode(code)) return fail("Something went wrong. Reload the page and try again.");
+  const version = await store.changeCode({ ...session, slug: String(slug), codeHash: hashCode(code) });
+  if (version === null) return fail(SIGNED_OUT);
+  await startSession(session.id, version);
   return { ...done, code };
 }
 
@@ -99,9 +106,10 @@ export async function deleteGift(giftId: string) {
   return done;
 }
 
-export async function deleteBox() {
-  const id = await currentBox();
-  if (!id) return fail(SIGNED_OUT);
+export async function deleteBox(slug: string) {
+  const id = await ownBox(slug);
+  // Already deleted, but the answer got lost.
+  if (!id) return (await store.boxBySlug(String(slug))) ? fail(SIGNED_OUT) : done;
   await store.deleteBox(id);
   (await cookies()).delete(COOKIE);
   return done;
@@ -116,6 +124,7 @@ export async function leaveBox() {
 
 /** Photos and voices are left out when space runs low; the wish itself always goes through. */
 const room = () => store.hasRoom().catch(() => true);
+const VOICE_FULL = "Voice wishes are full tonight. Write a few words, and they will arrive.";
 
 export async function sendGift(input: z.input<typeof giftSchema>) {
   const parsed = giftSchema.safeParse(input);
@@ -123,13 +132,13 @@ export async function sendGift(input: z.input<typeof giftSchema>) {
   const gift = parsed.data;
   if (!(await allowed("gift")) || !(await allowed("box", gift.slug))) return fail(SLOW_DOWN);
 
-  const keep = await room();
-  if (!keep && !gift.message) return fail("Voice wishes are full tonight. Write a few words, and they will arrive.");
-  const result = await store.addGift(keep ? gift : { ...gift, photo: null, voice: null });
+  const result = await store.addGift(gift, await room());
   if (result === "missing") return fail("This box no longer exists.");
   if (result === "full") return fail("This box is full, so it cannot take more gifts.");
   if (result === "taken") return fail("Something went wrong. Reload the page and try again.");
-  return { ...done, extras: keep };
+  if (result === "opened") return fail("Your first version has already been opened, so this gift cannot change any more.");
+  if (result === "no-media") return fail(VOICE_FULL);
+  return { ...done, extras: result === "ok" };
 }
 
 export async function takeBack(slug: string, giftId: string) {
@@ -143,12 +152,8 @@ export async function sendCard(input: z.input<typeof cardToSendSchema>) {
   const card = parsed.data;
   if (!(await allowed("card"))) return fail(SLOW_DOWN);
 
-  const keep = await room();
-  if (!keep && !card.message) return fail("Voice wishes are full tonight. Write a few words, and they will arrive.");
-  const slug = await store.addCard({ ...card, ...(!keep && { photo: null, voice: null, preview: null }), slug: newSlug() });
-  if (!slug) return fail("Something went wrong. Reload the page and try again.");
-  if (Math.random() < 0.02) await store.clearOldCards();
-  return { ...done, slug, extras: keep };
+  const kept = await store.addCard({ ...card, slug: newSlug() }, await room());
+  return kept ? { ...done, ...kept } : fail(VOICE_FULL);
 }
 
 export async function deleteCard(slug: string, id: string) {

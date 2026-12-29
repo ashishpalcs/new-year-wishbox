@@ -2,6 +2,8 @@
 -- previews, and cards sent on their own. Only adds things, so the version of the
 -- site that is already live keeps working. Safe to run more than once.
 alter table boxes add column if not exists look jsonb; -- null = use "theme"
+-- Raised with every new private code, which signs out all other phones.
+alter table boxes add column if not exists session_version int not null default 0;
 
 -- The whole card. The older card_ columns still get the nearest older design, so
 -- an earlier version of the site can always show the gift.

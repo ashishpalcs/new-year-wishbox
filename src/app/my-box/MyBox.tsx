@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { BoxDetails } from "@/components/BoxFields";
@@ -14,14 +13,15 @@ import { Scene } from "@/components/Scene";
 import { ShareBox } from "@/components/ShareBox";
 import { googleCalendar } from "@/lib/calendar";
 import { sendBoxPreview } from "@/lib/link-preview";
+import { LoadNote, useLoaded } from "@/lib/load";
 import { GIFTS } from "@/lib/options";
 import { freshPage, isIos, recall, remember } from "@/lib/phone";
 import { sky } from "@/lib/sky";
 import type { OwnerGift } from "@/lib/store";
 import { Settings } from "./Settings";
+import { Story } from "./Story";
 
-const Story = dynamic(() => import("./Story").then((m) => m.Story), { ssr: false });
-const ShareStudio = dynamic(() => import("@/components/ShareStudio").then((m) => m.ShareStudio), { ssr: false });
+const loadStudio = () => import("@/components/ShareStudio").then((m) => m.ShareStudio);
 
 const PAGE = 24;
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -36,6 +36,8 @@ export function MyBox(p: Owned) {
   const [zero, setZero] = useState(false);
   const [reading, setReading] = useState<string | null>(null);
   const [thanking, setThanking] = useState(false);
+  const studio = useLoaded(loadStudio);
+  const ShareStudio = studio.value;
   const [replay, setReplay] = useState(0);
   const [pages, setPages] = useState(1);
   const { name, look } = box;
@@ -56,17 +58,21 @@ export function MyBox(p: Owned) {
     try {
       const r = await fetch("/api/my-box", { cache: "no-store", signal: AbortSignal.timeout?.(8000) });
       if (r.status === 401) return freshPage("/open"); // signed out or deleted in another window
-      if (r.ok) setNow(await r.json());
+      if (!r.ok) return;
+      const now = await r.json();
+      if (now.slug !== slug) return freshPage("/my-box"); // another box was opened in another window
+      setNow(now);
     } catch {
       // No signal. The page stays as it is and asks again later.
     }
-  }, []);
+  }, [slug]);
   // New gifts appear while the page is being looked at.
   useEffect(() => {
     if (busy) return;
     const check = () => {
       if (document.visibilityState === "visible" && navigator.onLine) void refresh();
     };
+    check();
     const t = setInterval(check, 60_000);
     document.addEventListener("visibilitychange", check);
     return () => {
@@ -79,19 +85,23 @@ export function MyBox(p: Owned) {
     if (!zero || unlocked) return;
     const waits = [Math.random() * 3000, 2000, 3000, 5000, 10_000];
     let t: ReturnType<typeof setTimeout>;
+    let live = true;
     const ask = (n: number) => {
       t = setTimeout(async () => {
         await refresh();
-        ask(n + 1);
+        if (live) ask(n + 1);
       }, waits[n] ?? 20_000);
     };
     ask(0);
-    return () => clearTimeout(t);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
   }, [zero, unlocked, refresh]);
 
   // Boxes from before link previews existed get theirs now.
   const { drawn } = p;
-  const first = useRef({ look, name, year, unlocked });
+  const first = useRef({ slug, look, name, year, unlocked });
   useEffect(() => {
     if (!drawn) void sendBoxPreview(first.current);
   }, [drawn]);
@@ -113,7 +123,6 @@ export function MyBox(p: Owned) {
         {!unlocked && (
           <div className="mt-4">
             <Countdown to={unlockAt} onDone={() => setZero(true)} />
-            <Remind at={unlockAt} />
           </div>
         )}
       </div>
@@ -134,9 +143,10 @@ export function MyBox(p: Owned) {
         {unlocked && gifts.length > 0 && !left.length && (
           <div className="mx-auto mt-3 max-w-md space-y-3 text-center">
             <p className="text-lg">{gifts.length === 1 ? "One wish, all yours." : `${gifts.length} wishes, all yours.`}</p>
-            <button type="button" className="btn w-full" onClick={() => setThanking(true)}>
+            <button type="button" className="btn w-full" onClick={() => { setThanking(true); void studio.open(); }}>
               Thank everyone on WhatsApp
             </button>
+            {thanking && !ShareStudio && <LoadNote state={studio.state} />}
             <Link href="/my-box/book" className="btn-quiet w-full">
               Keep all my wishes
             </Link>
@@ -148,6 +158,7 @@ export function MyBox(p: Owned) {
         {!unlocked && (
           <div className="mt-2">
             <ShareBox box={{ slug, name, look, lights: gifts.length, year, unlockAt, unlocked }} label="Ask friends for a wish" />
+            <Remind at={unlockAt} />
           </div>
         )}
         {gifts.length > 0 ? (
@@ -200,7 +211,7 @@ export function MyBox(p: Owned) {
             box={box}
             onChanged={(next) => {
               setBox(next);
-              void sendBoxPreview({ ...next, year, unlocked });
+              void sendBoxPreview({ slug, ...next, year, unlocked });
             }}
           />
         </div>
@@ -228,16 +239,13 @@ export function MyBox(p: Owned) {
           year={year}
           onOpened={(id) => setNow((n) => ({ ...n, gifts: n.gifts.map((g) => (g.id === id ? { ...g, opened: true } : g)) }))}
           onDeleted={(id) => setNow((n) => ({ ...n, gifts: n.gifts.filter((g) => g.id !== id) }))}
-          onClose={() => {
-            setReading(null);
-            void refresh();
-          }}
+          onClose={() => setReading(null)}
         />
       )}
-      {thanking && (
+      {thanking && ShareStudio && (
         <ShareStudio
           source={{ kind: "thanks", look, name, year, lights: gifts.length }}
-          caption={`Happy New Year ${year}! Thank you for the wishes in my box.`}
+          caption={`Happy New Year ${year}! Thank you for the wishes in my box. ${location.origin}/b/${slug}`}
           url={`${location.origin}/b/${slug}`}
           onClose={() => setThanking(false)}
         />
@@ -283,7 +291,7 @@ function GiftButton({ gift, number, unlocked, onOpen }: { gift: OwnerGift; numbe
     >
       <Gift type={gift.type} className={`w-16 ${gift.opened ? "opacity-55" : ""}`} />
       {gift.opened && <Icon name="check" className="absolute right-2 top-1.5 size-4 text-gold" />}
-      <span className="absolute inset-x-0 bottom-0 text-xs font-semibold text-gold" aria-live="polite">
+      <span className={refused ? "absolute inset-x-0 bottom-0 rounded-lg bg-night/90 py-1 text-sm font-semibold leading-tight text-gold" : "sr-only"} aria-live="polite">
         {refused && "Not until midnight"}
       </span>
     </button>

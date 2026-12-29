@@ -1,4 +1,4 @@
-import { useEffectEvent, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
 /*
  * On a slow phone the page can be seen and touched before its code has arrived.
@@ -16,4 +16,20 @@ export function useEarlyText(value: string, take: (text: string) => void) {
   });
   useLayoutEffect(() => check(), []);
   return field;
+}
+
+type EarlyTaps = ((e: Event) => void) & { gift?: string };
+/** Hands over the gift that was tapped before the page was ready. The script in b/[slug]/page.tsx kept it. */
+export function useEarlyTap(take: (gift: string) => void) {
+  const ready = useReady();
+  const hand = useEffectEvent(take);
+  useEffect(() => {
+    const page = window as { earlyTaps?: EarlyTaps };
+    // Only when ready is what this phone remembers known as well.
+    if (!ready || !page.earlyTaps) return;
+    const { gift } = page.earlyTaps;
+    removeEventListener("click", page.earlyTaps, true);
+    delete page.earlyTaps;
+    if (gift) hand(gift);
+  }, [ready]);
 }

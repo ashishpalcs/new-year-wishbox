@@ -1,7 +1,9 @@
 /* ---------- Scene ----------
+   --u is one unit of the drawing: a pixel, or less on low windows so that the button below stays in sight.
    --w is the width of the box, --sky the space above it, --city the height of the rooftops. */
 .scene {
-  --w: 15rem;
+  --u: 0.0625rem;
+  --w: calc(240 * var(--u));
   --sky: 3.5rem;
   --city: 11.9rem;
   position: relative;
@@ -11,16 +13,21 @@
   overflow-x: clip;
 }
 .scene[data-lights] {
-  --sky: 9.25rem;
+  --sky: calc(148 * var(--u));
 }
 .scene[data-size="small"] {
   --w: 9.4rem;
   --sky: 3.9rem;
   --city: 7.6rem;
 }
+@supports (height: 1svh) {
+  .scene[data-size="big"] {
+    --u: clamp(0.04rem, 0.115svh, 0.0625rem);
+  }
+}
 @media (min-width: 40rem) {
   .scene[data-size="big"] {
-    --w: 17rem;
+    --w: calc(272 * var(--u));
   }
 }
 /* Pictures only: they let taps through to the scene, and to words that they overlap. */
@@ -101,18 +108,19 @@
   top: 0.4rem;
 }
 .lantern-layer {
+  --lantern: calc(62.4 * var(--u));
   position: absolute;
   inset: 0;
   animation: drift 19s ease-in-out infinite alternate;
 }
 .lantern-layer[data-depth="1"] {
-  --lantern: 2.65rem;
+  --lantern: calc(42.4 * var(--u));
   opacity: 0.92;
   animation-duration: 26s;
   animation-direction: alternate-reverse;
 }
 .lantern-layer[data-depth="2"] {
-  --lantern: 1.65rem;
+  --lantern: calc(26.4 * var(--u));
   opacity: 0.75;
   animation-duration: 33s;
 }
@@ -510,6 +518,7 @@ html:has(.show[open]) :is(main, header, footer) {
   visibility: visible;
 }
 .show .scene[data-size] {
+  --u: 0.0625rem;
   --w: min(58vw, 28dvh, 17rem);
   --sky: calc(var(--fig) + 4.75rem);
   --city: calc(var(--w) * 0.8);

@@ -3,11 +3,12 @@
 import { useLayoutEffect, useState, useTransition } from "react";
 import { changeBox, deleteBox, enterCode, leaveBox, newPrivateCode } from "@/app/actions";
 import { BoxFields, type BoxDetails } from "@/components/BoxFields";
+import { enterMine } from "@/components/CodeForm";
 import { ErrorText, OFFLINE } from "@/components/ErrorText";
 import { Icon, type IconName } from "@/components/Icon";
 import { SaveCode } from "@/components/SaveCode";
 import { Sheet } from "@/components/Sheet";
-import { forgetMine, freshPage, keepMine, remember, useMine } from "@/lib/phone";
+import { forgetMine, freshPage, keepMine, makeCode, remember, useMine } from "@/lib/phone";
 
 type View = "list" | "look" | "code" | "renew" | "leave" | "delete";
 const TITLES: Record<View, string> = { list: "Box settings", look: "Change my box", code: "My private code", renew: "Make a new code", leave: "Sign out", delete: "Delete my box" };
@@ -31,7 +32,9 @@ export function Settings({ slug, year, box, onChanged }: { slug: string; year: n
 
 function Views({ view, go, slug, year, box, onChanged }: { view: View; go: (view: View | null) => void; slug: string; year: number; box: BoxDetails; onChanged: (box: BoxDetails) => void }) {
   const mine = useMine();
-  const code = mine.find((b) => b.slug === slug)?.code;
+  const own = mine.find((b) => b.slug === slug);
+  // While a new code waits for its answer, nobody knows which of the two is right.
+  const code = own?.next ? undefined : own?.code;
   const others = mine.filter((b) => b.slug !== slug);
   const [draft, setDraft] = useState(box);
   const [error, setError] = useState("");
@@ -74,7 +77,7 @@ function Views({ view, go, slug, year, box, onChanged }: { view: View; go: (view
             className="flex min-h-13 w-full cursor-pointer items-center gap-4 rounded-xl px-3 text-left text-lg hover:bg-dusk"
             onClick={() =>
               run(async () => {
-                const r = await enterCode(b.code);
+                const r = await enterMine(b);
                 if (!r.ok) return r.error;
                 await leaveFor("/my-box");
               })
@@ -98,9 +101,9 @@ function Views({ view, go, slug, year, box, onChanged }: { view: View; go: (view
         onSubmit={(e) => {
           e.preventDefault();
           run(async () => {
-            const r = await changeBox(draft);
+            const r = await changeBox(slug, draft);
             if (!r.ok) return r.error;
-            if (code) keepMine({ slug, code, name: r.name, year });
+            if (own) keepMine({ ...own, name: r.name });
             onChanged({ name: r.name, greeting: r.greeting, look: r.look });
             go(null);
           });
@@ -137,9 +140,21 @@ function Views({ view, go, slug, year, box, onChanged }: { view: View; go: (view
           disabled={pending}
           onClick={() =>
             run(async () => {
-              const r = await newPrivateCode();
-              if (!r.ok) return r.error;
-              keepMine({ slug, code: r.code, name: box.name, year });
+              // Kept before it is sent. If the answer gets lost, the same code is sent again.
+              const next = own?.next ?? makeCode();
+              keepMine({ slug, code: own?.code ?? next, name: box.name, year, next });
+              const r = await newPrivateCode(slug, next);
+              if (!r.ok) {
+                // The lost answer may have held the new session as well. Then the new code already works.
+                const entered = own?.next ? await enterCode(next) : null;
+                if (!entered?.ok) {
+                  if (entered && !entered.gone) return r.error;
+                  if (own && own.code !== next) keepMine({ ...own, next: undefined });
+                  else forgetMine(slug);
+                  return r.error;
+                }
+              }
+              keepMine({ slug, code: next, name: box.name, year });
               go("code");
             })
           }
@@ -159,6 +174,11 @@ function Views({ view, go, slug, year, box, onChanged }: { view: View; go: (view
           : "You will need your private code to get back in. This phone will forget it."}
       </p>
       {code && !goodbye && <SaveCode code={code} />}
+      {!code && !goodbye && (
+        <button type="button" className="link min-h-11" onClick={() => go("renew")}>
+          Make a new private code first
+        </button>
+      )}
       {wrong}
       <div className="grid grid-cols-2 gap-2">
         <button
@@ -167,7 +187,7 @@ function Views({ view, go, slug, year, box, onChanged }: { view: View; go: (view
           disabled={pending}
           onClick={() =>
             run(async () => {
-              const r = goodbye ? await deleteBox() : await leaveBox();
+              const r = goodbye ? await deleteBox(slug) : await leaveBox();
               if (!r.ok) return r.error;
               forgetMine(slug);
               remember(`count_${slug}`, null);

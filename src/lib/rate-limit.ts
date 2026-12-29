@@ -5,12 +5,12 @@ import { hit } from "./store";
 
 // Generous on purpose: whole hostels, offices and mobile networks share one address.
 const RULES = {
-  create: { max: 100, minutes: 60 },
-  card: { max: 100, minutes: 60 },
+  create: { max: 1000, minutes: 60 },
+  card: { max: 1000, minutes: 60 },
   preview: { max: 200, minutes: 60 },
-  gift: { max: 300, minutes: 60 },
-  /** Gifts from one address to one box, so nobody can fill a friend's box alone. */
-  box: { max: 100, minutes: 24 * 60 },
+  gift: { max: 3000, minutes: 60 },
+  /** Gifts from one address to one box, so nobody can quickly fill a friend's box alone. */
+  box: { max: 200, minutes: 60 },
   /** Wrong codes only. A right code always works. */
   code: { max: 200, minutes: 15 },
 };

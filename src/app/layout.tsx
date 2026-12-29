@@ -48,8 +48,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
         <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-16 pt-5">{children}</main>
-        <footer className="mx-auto w-full max-w-3xl px-5 py-6 text-mist">
-          <Link href="/privacy" className="link">
+        <footer className="mx-auto w-full max-w-3xl px-5 py-4 text-mist">
+          <Link href="/privacy" className="link inline-flex min-h-11 items-center">
             Privacy
           </Link>
         </footer>

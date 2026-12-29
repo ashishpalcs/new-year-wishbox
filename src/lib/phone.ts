@@ -20,7 +20,14 @@ export function remember(key: string, value: unknown) {
 }
 
 /* The owner's boxes on this phone, newest first, each with its private code. */
-export type Mine = { slug: string; code: string; name: string; year: number };
+export type Mine = {
+  slug: string;
+  code: string;
+  name: string;
+  year: number;
+  /** A new code that was sent to the server, but whose answer has not arrived yet. Either code may be the right one. */
+  next?: string;
+};
 const NONE: Mine[] = [];
 let mine: Mine[] | undefined;
 const listeners = new Set<() => void>();
@@ -45,7 +52,11 @@ const subscribe = (listener: () => void) => {
   };
 };
 export const useMine = () => useSyncExternalStore(subscribe, load, () => NONE);
-export const keepMine = (box: Mine) => save([box, ...load().filter((b) => b.slug !== box.slug)].slice(0, 8));
+export function keepMine(box: Mine) {
+  const next = load().find((b) => b.slug === box.slug)?.next;
+  // A code that still waits for its answer must not get lost when only the name changes.
+  save([{ ...(next && next !== box.code && { next }), ...box }, ...load().filter((b) => b.slug !== box.slug)].slice(0, 8));
+}
 export const forgetMine = (slug: string) => save(load().filter((b) => b.slug !== slug));
 
 /* Gifts and cards sent from this phone. Their secret ids are what lets the sender take them back. */
@@ -61,6 +72,8 @@ export function keepSent(slug: string, gifts: Sent[]) {
 /* Cards made on this phone, so that they can be shared again or deleted later. */
 type Made = { slug: string; id: string };
 const made = () => recall<Made[]>("cards")?.filter((c) => c?.slug && c.id) ?? [];
+export const lastCard = () => made()[0] ?? null;
+export const madeId = (id: string) => made().some((c) => c.id === id);
 export const madeHere = (slug: string) => made().find((c) => c.slug === slug)?.id ?? null;
 export const keepCard = (card: Made) => remember("cards", [card, ...made().filter((c) => c.slug !== card.slug)].slice(0, 30));
 export const dropCard = (slug: string) => remember("cards", made().filter((c) => c.slug !== slug));
@@ -77,6 +90,12 @@ export function newId() {
   const hex = Array.from(b, (n) => n.toString(16).padStart(2, "0")).join("");
   return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
 }
+
+/** A private code. Its 32 letters and digits leave out the ones that look alike. */
+export const makeCode = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => "0123456789ABCDEFGHJKMNPQRSTVWXYZ"[n & 31])
+    .join("")
+    .replace(/(.{4})(?=.)/g, "$1-");
 
 /* Photos and voices inside drafts, as text. */
 export function toText(bytes: Uint8Array | null) {

@@ -3,9 +3,6 @@
   overflow: visible;
   filter: drop-shadow(0 4px 4px rgb(0 0 0 / 0.45));
 }
-.gift-drop {
-  animation: gift-drop 0.9s cubic-bezier(0.3, 0, 0.6, 1) backwards;
-}
 .gift-hover:hover .gift,
 .gift-hover:has(:checked) .gift {
   animation: gift-wiggle 0.7s ease-in-out;
@@ -23,22 +20,6 @@
 .art-tick {
   transform-origin: 40px 42px;
   animation: art-spin 60s steps(60) infinite;
-}
-@keyframes gift-drop {
-  0% {
-    transform: translateY(-9rem) rotate(-12deg);
-    opacity: 0;
-  }
-  55% {
-    transform: translateY(0) scale(1.08, 0.88);
-    opacity: 1;
-  }
-  72% {
-    transform: translateY(-1rem) rotate(5deg);
-  }
-  88% {
-    transform: translateY(0) scale(1.04, 0.95);
-  }
 }
 @keyframes gift-wiggle {
   20% {
@@ -243,7 +224,7 @@
 }
 /* Lamplight behind the paper */
 .env-glow {
-  inset: -62cqw -14cqw -30cqw;
+  inset: -62cqw max(-14cqw, -1.2rem) -30cqw;
   background: radial-gradient(closest-side, rgb(246 170 83 / 0.3), rgb(238 132 36 / 0.1) 55%, transparent);
   pointer-events: none;
 }

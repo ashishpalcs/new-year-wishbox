@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { CardReveal, type Revealed } from "@/components/CardReveal";
@@ -10,18 +9,21 @@ import { Envelope } from "@/components/Envelope";
 import { Icon } from "@/components/Icon";
 import { SharePanel } from "@/components/ShareBox";
 import { useDraft } from "@/lib/draft";
+import { LoadNote, useLoaded } from "@/lib/load";
 import { music } from "@/lib/music";
 import { freshPage, madeHere } from "@/lib/phone";
 import { cardText } from "@/lib/share-text";
 import { newYear } from "@/lib/unlock";
 
 const never = () => () => {};
-const ShareStudio = dynamic(() => import("@/components/ShareStudio").then((m) => m.ShareStudio), { ssr: false });
+const loadStudio = () => import("@/components/ShareStudio").then((m) => m.ShareStudio);
 
 /** What the receiver sees: a sealed envelope, and after a tap the card with its song. */
 export function CardView({ wish, to, slug }: { wish: Revealed; to: string; slug: string }) {
   const [state, setState] = useState<"sealed" | "opening" | "open">("sealed");
   const [sharing, setSharing] = useState(false);
+  const studio = useLoaded(loadStudio);
+  const ShareStudio = studio.value;
   const { change } = useDraft("card");
   const link = `${useOrigin()}/c/${slug}`;
   const from = wish.senderName ?? "";
@@ -67,20 +69,28 @@ export function CardView({ wish, to, slug }: { wish: Revealed; to: string; slug:
             <Link href="/card" className="btn w-full" onClick={() => change({ to: from })}>
               Send one back
             </Link>
-            <button type="button" className="btn-quiet w-full gap-2" onClick={() => setSharing(true)}>
+            <button
+              type="button"
+              className="btn-quiet w-full gap-2"
+              onClick={() => {
+                setSharing(true);
+                void studio.open();
+              }}
+            >
               <Icon name="share" />
               Save or share
             </button>
+            {sharing && !ShareStudio && <LoadNote state={studio.state} />}
             <p className="pt-3 text-mist">
               Want wishes that stay sealed till midnight?{" "}
-              <Link href="/create" className="link text-cream">
+              <Link href="/create" className="link inline-flex min-h-11 items-center text-cream">
                 Make a wish box
               </Link>
             </p>
           </>
         )}
       </div>
-      {sharing && <ShareStudio source={source} caption={`${from} made me this New Year card: ${link}`} url={link} onClose={() => setSharing(false)} />}
+      {sharing && ShareStudio && <ShareStudio source={source} caption={`${from} made me this New Year card: ${link}`} url={link} onClose={() => setSharing(false)} />}
     </div>
   );
 }

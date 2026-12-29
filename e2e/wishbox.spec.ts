@@ -92,11 +92,14 @@ test("make a box, collect gifts, wait, then open them", async ({ page, browser }
   await openBox(slug);
   await owner.reload();
   await expect(owner.getByText("Happy New Year, Asha!")).toBeVisible();
+  let asked = 0;
+  owner.on("request", (r) => void (r.method() === "POST" && asked++));
   await button(owner, "Open the first gift").click();
   const card = owner.getByRole("dialog", { name: "A gift from your wish box" });
   await expect(card.getByTestId("message")).toHaveText("sealed-one <b>bold</b>");
   await expect(card.getByText("From Ravindra")).toBeVisible();
-  await owner.waitForTimeout(1500);
+  await owner.waitForTimeout(3000);
+  expect(asked).toBe(1); // an open gift is fetched once, not again and again
   await owner.screenshot({ path: info.outputPath("message.png") });
   await card.getByRole("button", { name: "Love it" }).click();
   await expect(card.getByText(/Sent: Love it/)).toBeVisible();
@@ -258,6 +261,20 @@ test("a card of its own travels by its link", async ({ page, browser }, info) =>
   await button(page, "Yes, delete it for everyone").click();
   await dadi.goto(path);
   await expect(dadi.getByText("This card is not here any more")).toBeVisible();
+});
+
+test("an old tab cannot delete another box of the same phone", async ({ page, context }) => {
+  const first = await createBox(page, "Asha");
+  await page.goto("/my-box");
+  await button(page, "Box settings").click();
+  await page.route("**/api/my-box", (route) => route.abort()); // the tab has not noticed yet
+  const other = watch(await context.newPage());
+  const second = await createBox(other, "Zed");
+  await button(page, "Delete my box").click();
+  await button(page, "Delete it").click();
+  await expect(page.getByText("Enter your private code again to do this.")).toBeVisible();
+  const left = await sql`select slug from boxes where slug in (${first.slug}, ${second.slug})`;
+  expect(left.length).toBe(2);
 });
 
 test("a wrong code or a forged session gets nothing", async ({ page, context, request }) => {

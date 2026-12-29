@@ -30,6 +30,7 @@ async function Load() {
   }
   return (
     <MyBox
+      key={box.slug}
       slug={box.slug}
       name={box.ownerName}
       greeting={box.greeting}

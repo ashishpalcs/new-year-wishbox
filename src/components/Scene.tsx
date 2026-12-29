@@ -6,7 +6,7 @@ type Size = "big" | "small";
 
 /**
  * Fixed places for sixty lanterns, found by trying: any first few of them look balanced, and none touches the box.
- * Each is "x y". y counts pixels from the top of the scene. x is a percentage: of half the sky above the box, or, further down, of the way from the box to the edge.
+ * Each is "x y". y counts units (--u) from the top of the scene. x is a percentage: of half the sky above the box, or, further down, of the way from the box to the edge.
  */
 const PLACES: Record<Size, { beside: number; spots: string }> = {
   big: { beside: 146, spots: "-56 66,42 40,78 176,-10 24,-70 214,5 129,59 112,54 250,-56 146,-37 125,-29 271,-12 78,80 58,24 86,-85 99,-86 45,91 125,12 49,-30 46,30 122,8 292,-59 108,-55 24,-15 114,-28 179,54 72,65 23,16 215,-34 93,95 28,-100 72,99 89,-100 22,6 96,9 19,-77 125,-31 17,79 95,30 62,-13 49,-77 14,42 91,32 14,-100 120,-33 240,-77 72,-31 70,-70 45,61 51,8 74,99 50,16 112,-48 91,67 78,-70 92,-52 128,86 13,-44 47,45 128,96 149" },
@@ -23,7 +23,7 @@ export function Lanterns({ count, size = "big" }: { count: number; size?: Size }
     const [x, y] = spot.split(" ").map(Number);
     const part = x / 100;
     const gap = y < beside ? 0 : Math.sign(x) - part;
-    return { depth: DEPTHS[i % 10], tint: TINTS[i % 7], left: `calc(50% + var(--r) * ${part} + var(--half) * ${+gap.toFixed(2)})`, top: `${y / 16}rem` };
+    return { depth: DEPTHS[i % 10], tint: TINTS[i % 7], left: `calc(50% + var(--r) * ${part} + var(--half) * ${+gap.toFixed(2)})`, top: `calc(${y} * var(--u))` };
   });
   return (
     <div className="lanterns scene-art" aria-hidden="true">

@@ -14,7 +14,7 @@ export function Stage({ label, title, foot, onClose, children }: { label: string
   }, []);
   return (
     <dialog ref={ref} aria-label={label} className="stage" onClose={(e) => !e.currentTarget.open && onClose()}>
-      <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-3 py-1.5">
+      <div className="stage-top mx-auto flex w-full max-w-3xl items-center justify-between px-3 py-1.5">
         <p className="px-2 font-semibold text-mist">{title}</p>
         <div className="flex">
           <MusicButton />
@@ -26,7 +26,7 @@ export function Stage({ label, title, foot, onClose, children }: { label: string
       <div className="stage-middle">
         <div className="m-auto w-full max-w-md px-5 py-4">{children}</div>
       </div>
-      {foot && <div className="mx-auto w-full max-w-md px-5 pb-5 pt-3">{foot}</div>}
+      {foot && <div className="mx-auto w-full max-w-md px-5 py-2 [@media(min-height:44rem)]:pb-5 [@media(min-height:44rem)]:pt-3">{foot}</div>}
     </dialog>
   );
 }

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { copyText, isApple, isInApp, mainLabel, nextStep, outcome, readPhone, savedText, saveFile, shareData, shareFile, waitText, type Phone } from "@/lib/share";
+import { statusText } from "@/lib/share-text";
 
 const ANDROID = "Mozilla/5.0 (Linux; Android 14; 23053RN02A) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Mobile Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
@@ -79,6 +80,9 @@ describe("sharing", () => {
 });
 
 describe("words", () => {
+  it("puts no names and no private link on a Status", () => {
+    expect(statusText("https://wish.box/card")).toBe("Happy New Year! Make your own card: https://wish.box/card");
+  });
   const phone = (change: Partial<Phone>): Phone => ({ apple: false, inApp: false, shares: true, films: true, ...change });
   it("names the main button after what it does", () => {
     expect(mainLabel(phone({}), { spot: "status", video: false })).toBe("Put it on my Status");

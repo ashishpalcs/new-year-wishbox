@@ -12,7 +12,7 @@ export default function Page() {
       <p>If you send a gift without your name, we do not save your name. Your words, photo or voice could still give you away.</p>
       <p>When the owner answers a gift, the answer is shown on the phone the gift was sent from. The sender may take a gift back until the box opens.</p>
       <h2 className="pt-3 text-3xl">Cards sent on their own</h2>
-      <p>Anyone who has the link to a card can open it, so share it with care. Search engines are asked to stay away. The phone that made a card can delete it, and all cards are deleted after about four months.</p>
+      <p>Anyone who has the link to a card can open it, so share it with care. Search engines are asked to stay away. The phone that made a card can delete it, and cards stop opening after about four months and are then deleted.</p>
       <h2 className="pt-3 text-3xl">Photos and voices</h2>
       <p>Your phone makes a photo small and removes the place where it was taken before it is sent. The microphone is on only while you record. Pictures and videos for your Status are made on your phone and are not sent to us, except for the small picture shown above a link.</p>
       <h2 className="pt-3 text-3xl">On your phone</h2>

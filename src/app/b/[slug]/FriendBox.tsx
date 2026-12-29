@@ -7,7 +7,7 @@ import { CardReveal } from "@/components/CardReveal";
 import { CardStudio } from "@/components/CardStudio";
 import { Countdown } from "@/components/Countdown";
 import { Envelope } from "@/components/Envelope";
-import { ErrorText, OFFLINE_SAFE } from "@/components/ErrorText";
+import { ErrorText, OFFLINE_SAFE, SendNote } from "@/components/ErrorText";
 import { Gift } from "@/components/Gift";
 import { Icon } from "@/components/Icon";
 import { Midnight } from "@/components/Midnight";
@@ -15,9 +15,10 @@ import { Scene } from "@/components/Scene";
 import { Stage } from "@/components/Stage";
 import { WishWriter } from "@/components/WishWriter";
 import { REACTION_ART } from "@/components/art/reactions";
-import { useDraft } from "@/lib/draft";
-import { DEFAULT_TITLE, GIFT_KEYS, GIFTS, LIMITS, REACTIONS, type Card, type Look, type Reaction } from "@/lib/options";
-import { keepSent, sentTo, useMine, type Sent } from "@/lib/phone";
+import { depth, enter, inPreview, useDraft } from "@/lib/draft";
+import { useEarlyTap } from "@/lib/early";
+import { DEFAULT_TITLE, GIFT_KEYS, GIFTS, LIMITS, REACTIONS, type Card, type GiftType, type Look, type Reaction } from "@/lib/options";
+import { keepSent, newId, sentTo, useMine, type Sent } from "@/lib/phone";
 import { whatsapp } from "@/lib/share-text";
 import { sky } from "@/lib/sky";
 import { isReadyWish, wishOf } from "@/lib/wishes";
@@ -43,6 +44,8 @@ export function FriendBox(box: Visit) {
   const [pending, start] = useTransition();
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
+  // From the moment of sending until the next gift, every entry in the history means the start.
+  const done = useRef(false);
 
   const { step } = draft;
   const more = added.to === box.total ? added.n : 0;
@@ -57,7 +60,7 @@ export function FriendBox(box: Visit) {
     const back = (e: PopStateEvent) => {
       moved.current = true;
       setShowing(false);
-      change({ step: Math.min(2, Number(e.state?.wishboxStep) || 0) });
+      change({ step: done.current ? 0 : Math.min(2, Number(e.state?.wishboxStep) || 0) });
     };
     addEventListener("popstate", back);
     return () => removeEventListener("popstate", back);
@@ -71,26 +74,46 @@ export function FriendBox(box: Visit) {
   const go = (to: number) => {
     moved.current = true;
     setError("");
-    if (to > step) history.pushState({ wishboxStep: to }, "");
+    if (to > step) enter(step, to);
     // A ready-made card is complete: it brings its own wish, for those who have no words yet.
     change({ step: to, ...(to === 2 && !draft.message.trim() && !draft.voice && { message: wishOf(draft.card) }) });
   };
-  const back = () => (history.state?.wishboxStep ? history.back() : go(step - 1));
+  const back = () => (depth() ? history.back() : go(step - 1));
+  const again = () => {
+    done.current = false;
+    setSent(null);
+    go(0);
+  };
+  const pick = (type: GiftType) => {
+    setChosen(true);
+    change({ type });
+    go(1);
+  };
+  useEarlyTap((gift) => step === 0 && !sent && Object.hasOwn(GIFTS, gift) && pick(gift as GiftType));
+
+  const preview = () => {
+    enter(step, step, true);
+    setShowing(true);
+  };
+  const closePreview = () => (inPreview() ? history.back() : setShowing(false));
 
   const send = () =>
     start(async () => {
       setError("");
       try {
-        const { id, type, message, promise, photo, voice, name, anonymous } = draft;
+        const { type, message, promise, photo, voice, name, anonymous } = draft;
+        // Another tab with the same kept card may have sent it already. This one is then a gift of its own.
+        const id = sentTo(slug).some((g) => g.id === draft.id) ? newId() : draft.id;
+        if (id !== draft.id) change({ id });
         const r = await sendGift({ id, slug, type, card, message, promise, photo, voice, name, anonymous });
         if (!r.ok) return setError(r.error);
         keepSent(slug, [...sentTo(slug), { id }]);
-        moved.current = true;
+        moved.current = done.current = true;
         setFailures(0);
         setSent({ id, card, extras: r.extras });
         clear();
         // The steps are done, so the back button should leave the page again.
-        if (history.state?.wishboxStep) history.go(-history.state.wishboxStep);
+        if (depth()) history.go(-depth());
       } catch {
         setFailures((n) => n + 1);
         setError(OFFLINE_SAFE);
@@ -146,14 +169,10 @@ export function FriendBox(box: Visit) {
               add(1);
               sky.lantern();
             }}
-            onAgain={() => {
-              setSent(null);
-              go(0);
-            }}
+            onAgain={again}
             onTaken={() => {
               add(-1);
-              setSent(null);
-              go(0);
+              again();
             }}
           />
         ) : full ? (
@@ -202,7 +221,7 @@ export function FriendBox(box: Visit) {
               {step === 0 && (
                 <div className="grid grid-cols-4 gap-1.5">
                   {GIFT_KEYS.map((g) => (
-                    <button key={g} type="button" className={`gift-hover flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-2 px-0.5 py-2 text-sm leading-tight transition-colors hover:bg-dusk ${(restored || chosen) && draft.type === g ? "border-gold bg-dusk" : "border-transparent"}`} onClick={() => { setChosen(true); change({ type: g }); go(1); }}>
+                    <button key={g} type="button" data-gift={g} suppressHydrationWarning className={`gift-hover flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-2 px-0.5 py-2 text-sm leading-tight transition-colors hover:bg-dusk data-tapped:border-gold data-tapped:bg-dusk ${(restored || chosen) && draft.type === g ? "border-gold bg-dusk" : "border-transparent"}`} onClick={() => pick(g)}>
                       <Gift type={g} className="w-13" />
                       {GIFTS[g]}
                     </button>
@@ -217,22 +236,12 @@ export function FriendBox(box: Visit) {
                   onReady={(wish) => (!draft.message.trim() || isReadyWish(draft.message, owner, year)) && change({ message: wish })}
                 />
               )}
-              {step === 2 && <WishWriter draft={draft} change={change} reader={owner} asks={box.greeting} year={year} canHide onPreview={() => setShowing(true)} />}
+              {step === 2 && <WishWriter draft={draft} change={change} reader={owner} asks={box.greeting} year={year} canHide onPreview={preview} />}
             </div>
 
-            {error && (
-              <div className="mt-5 space-y-2">
-                <ErrorText>{error}</ErrorText>
-                {failures > 1 && (
-                  // Mends a page that was left open while the site itself was updated.
-                  <button type="button" className="link min-h-11" onClick={() => location.reload()}>
-                    Reload the page. Your card stays as it is.
-                  </button>
-                )}
-              </div>
-            )}
             {step > 0 && (
               <div className="sticky bottom-0 z-10 -mx-6 -mb-6 rounded-b-3xl bg-panel px-6 pb-5 pt-3 sm:-mx-8 sm:-mb-8 sm:px-8">
+                <SendNote error={error} failures={failures} pending={pending} />
                 {step === 2 && !draft.anonymous && <p className="mb-2 text-center text-sm text-mist">{open ? `${owner} can open it straight away.` : `${owner} sees only a gift until your card is opened.`}</p>}
                 <button className="btn w-full" disabled={pending}>
                   {pending ? "Sealing…" : step === 1 ? "Next: your wish" : failures ? "Try again" : "Seal and send"}
@@ -244,7 +253,7 @@ export function FriendBox(box: Visit) {
       </div>
 
       {showing && (
-        <Stage label="Preview of your card" title={`As ${owner} will see it`} onClose={() => setShowing(false)} foot={<button type="button" className="btn-quiet w-full" onClick={() => setShowing(false)}>Back to my wish</button>}>
+        <Stage label="Preview of your card" title={`As ${owner} will see it`} onClose={closePreview} foot={<button type="button" className="btn-quiet w-full" onClick={closePreview}>Back to my wish</button>}>
           <CardReveal wish={{ ...draft, card, senderName: draft.anonymous ? null : draft.name.trim() || "you", promise: draft.promise.trim() || null }} to={owner} preview />
         </Stage>
       )}
@@ -309,32 +318,38 @@ function SentScreen({ id, card, extras, slug, owner, open, hasBox, heading, onLa
   );
 }
 
-function TakeBack({ slug, id, onTaken }: { slug: string; id: string; onTaken: () => void }) {
+function TakeBack({ slug, id, label = "Take it back", onTaken }: { slug: string; id: string; label?: string; onTaken: () => void }) {
   const [asking, setAsking] = useState(false);
-  const [error, setError] = useState("");
+  const [refused, setRefused] = useState("");
+  const [offline, setOffline] = useState(false);
   const [pending, start] = useTransition();
-  if (error) return <ErrorText>{error}</ErrorText>;
+  // The box is open now, so another try cannot work.
+  if (refused) return <ErrorText>{refused}</ErrorText>;
   return (
-    <button
-      type="button"
-      className="link min-h-11 px-2"
-      disabled={pending}
-      onClick={() => {
-        if (!asking) return setAsking(true);
-        start(async () => {
-          try {
-            const r = await takeBack(slug, id);
-            if (!r.ok) return setError(r.error);
-            keepSent(slug, sentTo(slug).filter((g) => g.id !== id));
-            onTaken();
-          } catch {
-            setError("No signal. Try again in a moment.");
-          }
-        });
-      }}
-    >
-      {pending ? "Taking it back…" : asking ? "Yes, take it out of the box" : "Take it back"}
-    </button>
+    <>
+      <button
+        type="button"
+        className="link min-h-11 px-2"
+        disabled={pending}
+        onClick={() => {
+          if (!asking) return setAsking(true);
+          setOffline(false);
+          start(async () => {
+            try {
+              const r = await takeBack(slug, id);
+              if (!r.ok) return setRefused(r.error);
+              keepSent(slug, sentTo(slug).filter((g) => g.id !== id));
+              onTaken();
+            } catch {
+              setOffline(true);
+            }
+          });
+        }}
+      >
+        {pending ? "Taking it back…" : asking ? "Yes, take it out of the box" : label}
+      </button>
+      {offline && <ErrorText>No signal. Try again in a moment.</ErrorText>}
+    </>
   );
 }
 
@@ -348,7 +363,8 @@ function Answers({ slug, owner, open, hidden, onTaken }: { slug: string; owner: 
     fetch("/api/receipts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug, ids: asked.map((g) => g.id) }), signal: stop.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((found: { id: string; reply: Reaction | null }[]) => {
-        const now = found.map((g) => ({ id: g.id, ...(g.reply && { reply: g.reply }) }));
+        // In the order of sending, whatever the order of the answer.
+        const now = asked.flatMap(({ id }) => found.filter((g) => g.id === id).map((g) => ({ id, ...(g.reply && { reply: g.reply }) })));
         // One rocket for an answer that was not there last time.
         if (now.some((g) => g.reply && g.reply !== asked.find((s) => s.id === g.id)?.reply)) sky.rocket();
         // On a slow connection another gift may have been sent since the question.
@@ -359,8 +375,9 @@ function Answers({ slug, owner, open, hidden, onTaken }: { slug: string; owner: 
     return () => stop.abort();
   }, [slug]);
 
+  const last = gifts.at(-1);
   const answers = gifts.flatMap((g) => (g.reply && Object.hasOwn(REACTIONS, g.reply) ? [g.reply] : []));
-  if (hidden || !gifts.length) return null;
+  if (hidden || !last) return null;
   return (
     <div className="mx-auto mb-4 max-w-lg rounded-2xl bg-dusk px-4 py-2 text-center">
       {answers.length ? (
@@ -375,12 +392,12 @@ function Answers({ slug, owner, open, hidden, onTaken }: { slug: string; owner: 
           </p>
         ))
       ) : (
-        <p className="flex flex-wrap items-center justify-center gap-x-2">
+        <div className="flex flex-wrap items-center justify-center gap-x-2">
           {gifts.length === 1 ? "Your gift is in this box." : `${gifts.length} of these gifts are yours.`}
-          {!open && gifts.length === 1 && (
-            <TakeBack slug={slug} id={gifts[0].id} onTaken={() => { setGifts([]); onTaken(); }} />
+          {!open && (
+            <TakeBack key={last.id} slug={slug} id={last.id} label={gifts.length > 1 ? "Take back the last one" : undefined} onTaken={() => { setGifts((all) => all.filter((g) => g.id !== last.id)); onTaken(); }} />
           )}
-        </p>
+        </div>
       )}
     </div>
   );

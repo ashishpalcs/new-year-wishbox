@@ -35,7 +35,7 @@ async function Book() {
   }
   return (
     <div className="book">
-      <h1 className="text-center text-4xl sm:text-5xl">
+      <h1 className="text-center text-4xl [overflow-wrap:anywhere] sm:text-5xl">
         {box.ownerName}&rsquo;s wishes for {localYear(box.unlockAt, box.timezone)}
       </h1>
       <PrintButton />
