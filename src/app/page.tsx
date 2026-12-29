@@ -4,7 +4,7 @@ import { Scene } from "@/components/Scene";
 import { CardCover } from "@/components/WishCard";
 import type { Card } from "@/lib/options";
 
-const EXAMPLES: Card[] = [
+const EXAMPLES: Pick<Card, "design" | "sticker" | "font" | "title">[] = [
   { design: "garden", sticker: "flower", font: "fancy", title: "Fresh starts" },
   { design: "marigold", sticker: "diya", font: "classic", title: "नया साल मुबारक" },
   { design: "gold", sticker: "cheers", font: "hand", title: "Cheers to us" },

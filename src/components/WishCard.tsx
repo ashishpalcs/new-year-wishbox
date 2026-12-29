@@ -1,4 +1,4 @@
-import { CARDS, type Card, type CardDesign, type CardFont, type Sticker } from "@/lib/options";
+import { CARDS, PAINTS, type Card, type CardDesign, type CardFont, type Sticker } from "@/lib/options";
 
 export const FONT_CLASS: Record<CardFont, string> = { hand: "font-hand", fancy: "font-fancy", classic: "font-display" };
 
@@ -125,7 +125,32 @@ export function StickerArt({ type, className }: { type: Sticker; className?: str
   );
 }
 
-export function CardCover({ card, className = "" }: { card: Card; className?: string }) {
+type Cover = Pick<Card, "design" | "sticker" | "font" | "title"> & { custom?: Card["custom"] };
+
+function CustomCover({ card, custom, className }: { card: Cover; custom: NonNullable<Card["custom"]>; className: string }) {
+  const place = { top: "items-start pt-[14cqw]", middle: "items-center", bottom: "items-end pb-[14cqw]" }[custom.place];
+  return (
+    <div className={`card-paper relative overflow-hidden ${className}`} style={{ background: PAINTS[custom.bg].color, color: PAINTS[custom.ink].color }}>
+      <svg viewBox="0 0 200 250" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden="true">
+        {custom.pattern !== "none" && COVER[custom.pattern]}
+        {custom.strokes.map((s, i) => (
+          <polyline key={i} points={s.points.join(" ")} fill="none" stroke={PAINTS[s.color].color} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        ))}
+        {custom.stickers.map((s, i) => (
+          <g key={i} transform={`translate(${s.x} ${s.y}) rotate(${s.turn}) scale(${s.size / 48}) translate(-24 -24)`}>
+            {STICKER_ART[s.type]}
+          </g>
+        ))}
+      </svg>
+      <div className={`absolute inset-0 flex justify-center px-[10cqw] text-center ${place}`}>
+        <p className={`${FONT_CLASS[card.font]} w-full text-[12.5cqw] leading-[1.15] [overflow-wrap:anywhere]`}>{card.title}</p>
+      </div>
+    </div>
+  );
+}
+
+export function CardCover({ card, className = "" }: { card: Cover; className?: string }) {
+  if (card.custom) return <CustomCover card={card} custom={card.custom} className={className} />;
   const c = CARDS[card.design];
   return (
     <div className={`card-paper relative overflow-hidden ${className}`} style={{ background: c.bg, color: c.ink }}>
@@ -143,7 +168,7 @@ export function CardCover({ card, className = "" }: { card: Card; className?: st
 
 /** A folded card. The cover swings open to show the wish. */
 export function WishCard({ card, open, message, from, preview, className = "" }: { card: Card; open: boolean; message: string; from: string; preview?: boolean; className?: string }) {
-  const c = CARDS[card.design];
+  const c = card.custom ? CARDS.gold : CARDS[card.design];
   return (
     <div className={`wish-card ${className}`} data-open={open}>
       <div className="wish-card-body">
@@ -153,7 +178,7 @@ export function WishCard({ card, open, message, from, preview, className = "" }:
           </p>
           <div className="mt-3 flex items-end justify-between gap-3 border-t border-current/25 pt-3">
             <p className={`${FONT_CLASS[card.font]} min-w-0 text-lg leading-tight [overflow-wrap:anywhere]`}>{from}</p>
-            <StickerArt type={card.sticker} className="w-9 shrink-0" />
+            {(!card.custom || card.custom.stickers[0]) && <StickerArt type={card.custom ? card.custom.stickers[0].type : card.sticker} className="w-9 shrink-0" />}
           </div>
         </div>
         <CardCover card={card} className="wish-card-cover" />

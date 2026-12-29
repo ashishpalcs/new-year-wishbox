@@ -636,6 +636,9 @@ input:autofill {
 }
 
 /* ---------- Gift form steps ---------- */
+.wish-card {
+  display: block;
+}
 .step {
   animation: step 0.4s ease-out;
 }

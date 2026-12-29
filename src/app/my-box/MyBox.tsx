@@ -118,7 +118,10 @@ function GiftDialog({ gift, unlocked, onClose }: { gift: OwnerGift & { number: n
         if (!r.ok) return setError(r.error);
         setInside(r.gift);
         music.chime();
-        timer = setTimeout(() => setOpen(true), still ? 0 : 1300);
+        timer = setTimeout(() => {
+          setOpen(true);
+          music.play(r.gift.card.song);
+        }, still ? 0 : 1300);
       })
       .catch(() => live && setError(OFFLINE));
     return () => {

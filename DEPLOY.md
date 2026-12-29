@@ -22,9 +22,10 @@ Never put either one in GitHub, a chat or a screenshot.
 
 1. In Supabase, open **SQL Editor** and start a new query.
 2. Open `supabase/migrations/001_init.sql` from this project, copy everything, paste it and choose **Run**.
-3. Start another new query and do the same with `supabase/migrations/002_cards.sql`.
+3. Start another new query and do the same with `supabase/migrations/002_cards.sql`,
+   then once more with `supabase/migrations/003_custom_cards.sql`.
 
-If Supabase warns about a query, check that you pasted the whole file. Both files are safe to run again.
+If Supabase warns about a query, check that you pasted the whole file. All three files are safe to run again.
 
 **Check:** **Table Editor** shows `boxes`, `gifts` and `rate_limits`, and `gifts` has a `card_design` column.
 
@@ -143,7 +144,7 @@ To see the real error, open the project in Vercel and choose **Logs**.
 | "This page did not load", or making a box fails | Check `DATABASE_URL` and `APP_SECRET` in Vercel, then redeploy. New values only apply after a redeploy. |
 | Logs say `password authentication failed` | The password in `DATABASE_URL` is wrong, or the brackets are still there. |
 | Logs say `relation "boxes" does not exist` | Run `001_init.sql` (step 2). |
-| Making a box works but sending a gift fails | Run `002_cards.sql` (step 2). |
+| Making a box works but sending a gift fails | Run `002_cards.sql` and `003_custom_cards.sql` (step 2). |
 | Logs say `APP_SECRET must be set` | Add `APP_SECRET` with at least 32 characters, then redeploy. |
 | Friends are asked to log in to Vercel | Share the main address from step 8, not a single deployment's address. |
 | The site worked before, but nothing loads after a quiet period | Free Supabase projects can be paused when unused. Open the project in Supabase and restore it. |

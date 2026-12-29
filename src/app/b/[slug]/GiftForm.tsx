@@ -4,19 +4,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { sendGift } from "@/app/actions";
+import { Chips } from "@/components/Chips";
 import { ErrorText, OFFLINE } from "@/components/ErrorText";
 import { GiftPicker } from "@/components/GiftPicker";
-import { CardCover, FONT_CLASS, StickerArt, WishCard } from "@/components/WishCard";
-import { CARD_KEYS, CARDS, DEFAULT_TITLE, FONT_KEYS, FONTS, LIMITS, STICKER_KEYS, STICKERS, type Card, type GiftType } from "@/lib/options";
+import { CardEditor } from "@/components/CardEditor";
+import { CardCover, WishCard } from "@/components/WishCard";
+import { music } from "@/lib/music";
+import { BLANK, DEFAULT_TITLE, LIMITS, type Card, type Custom, type GiftType } from "@/lib/options";
+import { READY } from "@/lib/ready-cards";
+import { SONGS } from "@/lib/songs";
 
-const IDEAS = {
-  Warm: "May the new year bring you good health, calm days and plenty of reasons to smile.",
-  Funny: "May your phone battery, your patience and your snacks all last longer this year. Happy New Year!",
-  Grateful: "Thank you for being there for me this year. I'm so glad we get to start another one together.",
-  हिंदी: "नया साल आपके जीवन में खुशियाँ, सेहत और सफलता लाए। नववर्ष की हार्दिक शुभकामनाएँ!",
-};
-
-const STEPS = ["Pick a gift", "Design the card", "Write your wish"];
+const STEPS = ["Pick a gift", "Choose a card", "Write your wish"];
 
 export function GiftForm({ slug, owner }: { slug: string; owner: string }) {
   const router = useRouter();
@@ -24,7 +22,8 @@ export function GiftForm({ slug, owner }: { slug: string; owner: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   const [type, setType] = useState<GiftType>("present");
-  const [card, setCard] = useState<Card>({ design: "gold", sticker: "sparkle", font: "hand", title: DEFAULT_TITLE });
+  const [card, setCard] = useState<Card>({ design: READY[0].design, sticker: READY[0].sticker, font: READY[0].font, title: READY[0].title, song: READY[0].song, custom: null });
+  const [mine, setMine] = useState<Custom>(BLANK); // kept while looking at ready-made cards
   const [inside, setInside] = useState(false);
   const [message, setMessage] = useState("");
   const [name, setName] = useState("");
@@ -47,7 +46,13 @@ export function GiftForm({ slug, owner }: { slug: string; owner: string }) {
 
   const design = (change: Partial<Card>) => {
     setCard({ ...card, ...change });
+    if (change.custom) setMine(change.custom);
     setInside(false);
+  };
+  // A ready-made card brings its own wish, but never replaces one the friend wrote.
+  const applyReady = ({ message: wish, design: d, sticker, font, title, song }: (typeof READY)[number]) => {
+    design({ design: d, sticker, font, title, song, custom: null });
+    if (!message.trim() || READY.some((r) => r.message === message)) setMessage(wish);
   };
   const shown = { ...card, title: card.title.trim() || DEFAULT_TITLE };
 
@@ -109,7 +114,7 @@ export function GiftForm({ slug, owner }: { slug: string; owner: string }) {
         {STEPS[step]}
       </h2>
 
-      {step > 0 && (
+      {(step === 2 || (step === 1 && !card.custom)) && (
         <button type="button" className="mx-auto mb-7 block w-52 cursor-pointer rounded-xl" onClick={() => setInside(!inside)} aria-label={inside ? "Show the cover" : "Look inside the card"}>
           <WishCard card={shown} open={inside} message={message || "Your wish appears here."} from={anonymous ? "Anonymous" : name.trim() || "Your name"} preview />
         </button>
@@ -120,43 +125,34 @@ export function GiftForm({ slug, owner }: { slug: string; owner: string }) {
 
         {step === 1 && (
           <>
-            <fieldset>
-              <legend className="sr-only">Card design</legend>
-              <div className="grid grid-cols-6 gap-1">
-                {CARD_KEYS.map((d) => (
-                  <label key={d} className="choice justify-center p-1.5" title={CARDS[d].label}>
-                    <input type="radio" name="design" className="sr-only" aria-label={CARDS[d].label} checked={card.design === d} onChange={() => design({ design: d })} />
-                    <span className="size-9 rounded-full border border-cream/40" style={{ background: CARDS[d].bg }} />
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset>
-              <legend className="sr-only">Sticker</legend>
-              <div className="grid grid-cols-6 gap-1">
-                {STICKER_KEYS.map((s) => (
-                  <label key={s} className="choice justify-center p-1.5" title={STICKERS[s]}>
-                    <input type="radio" name="sticker" className="sr-only" aria-label={STICKERS[s]} checked={card.sticker === s} onChange={() => design({ sticker: s })} />
-                    <StickerArt type={s} className="w-9" />
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset>
-              <legend className="sr-only">Lettering</legend>
-              <div className="grid grid-cols-3 gap-1">
-                {FONT_KEYS.map((f) => (
-                  <label key={f} className={`choice min-h-12 justify-center px-1 ${FONT_CLASS[f]}`}>
-                    <input type="radio" name="font" className="sr-only" checked={card.font === f} onChange={() => design({ font: f })} />
-                    {FONTS[f]}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <label className="block">
-              <span className="mb-2 block font-semibold">Words on the cover</span>
-              <input className="field" value={card.title} onChange={(e) => design({ title: e.target.value })} maxLength={LIMITS.title} placeholder={DEFAULT_TITLE} />
-            </label>
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-night p-1">
+              {[false, true].map((own) => (
+                <button key={String(own)} type="button" aria-pressed={!!card.custom === own} className={`min-h-11 cursor-pointer rounded-full font-semibold ${!!card.custom === own ? "bg-gold text-night" : "text-cream"}`} onClick={() => design({ custom: own ? mine : null })}>
+                  {own ? "Make my own" : "Ready-made"}
+                </button>
+              ))}
+            </div>
+            {card.custom ? (
+              <CardEditor card={card} custom={card.custom} onChange={design} />
+            ) : (
+              <>
+                <div className="grid grid-cols-3 gap-2.5">
+                  {READY.map((r) => (
+                    <label key={r.name} className="choice block p-1" title={r.name}>
+                      <input type="radio" name="ready" className="sr-only" aria-label={r.name} checked={card.design === r.design && card.sticker === r.sticker} onChange={() => applyReady(r)} />
+                      <span className="wish-card pointer-events-none block">
+                        <CardCover card={r} className="h-full" />
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <label className="block">
+                  <span className="mb-2 block font-semibold">Words on the cover</span>
+                  <input className="field" value={card.title} onChange={(e) => design({ title: e.target.value })} maxLength={LIMITS.title} placeholder={DEFAULT_TITLE} />
+                </label>
+              </>
+            )}
+            <Chips label="Song when the card opens" value={card.song} options={[["none", "No song"], ...SONGS.map((s): [string, string] => [s.key, s.title])]} onPick={(song) => { design({ song }); music.play(song); }} />
           </>
         )}
 
@@ -173,9 +169,9 @@ export function GiftForm({ slug, owner }: { slug: string; owner: string }) {
               {!message && (
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   <span className="text-mist">Need an idea?</span>
-                  {Object.entries(IDEAS).map(([label, text]) => (
+                  {READY.filter((r) => ["Sparkle", "Just for laughs", "Thank you", "Diya light"].includes(r.name)).map(({ name: label, message: text }) => (
                     <button key={label} type="button" className="btn-quiet min-h-11 px-4 py-1" onClick={() => { setMessage(text); setInside(true); }}>
-                      {label}
+                      {label === "Diya light" ? "हिंदी" : label === "Sparkle" ? "Warm" : label === "Just for laughs" ? "Funny" : label}
                     </button>
                   ))}
                 </div>

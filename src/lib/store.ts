@@ -77,9 +77,10 @@ export async function addGift(g: {
   const [row] = await db()<{ found: boolean; added: boolean }[]>`
     with box as (select id from boxes where slug = ${g.slug}),
     added as (
-      insert into gifts (box_id, gift_type, message, sender_name, card_design, card_sticker, card_font, card_title)
+      insert into gifts (box_id, gift_type, message, sender_name, card_design, card_sticker, card_font, card_title, card_song, card_custom)
       select id, ${g.type}, ${g.message}, ${g.senderName}::text,
-             ${g.card.design}, ${g.card.sticker}, ${g.card.font}, ${g.card.title} from box
+             ${g.card.design}, ${g.card.sticker}, ${g.card.font}, ${g.card.title},
+             ${g.card.song}, ${g.card.custom && db().json(g.card.custom)}::jsonb from box
       where (select count(*) from gifts where box_id = box.id) < ${LIMITS.giftsPerBox}::int
       returning 1)
     select exists (select 1 from box) as found, exists (select 1 from added) as added`;
@@ -94,7 +95,8 @@ export async function openGift(boxId: string, giftId: string): Promise<OpenedGif
     where g.id = ${giftId}::uuid and b.id = ${boxId}::uuid
       and g.box_id = b.id and b.unlock_at <= now()
     returning g.message, g.sender_name as "senderName", g.card_design as design,
-              g.card_sticker as sticker, g.card_font as font, g.card_title as title`;
+              g.card_sticker as sticker, g.card_font as font, g.card_title as title,
+              g.card_song as song, g.card_custom as custom`;
   if (!row) return null;
   const { message, senderName, ...card } = row;
   return { message, senderName, card };

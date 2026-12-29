@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import * as auth from "@/lib/auth";
+import { BLANK } from "@/lib/options";
 import { isTimeZone, localYear, unlockAt } from "@/lib/unlock";
 import { createBoxSchema, giftSchema } from "@/lib/validation";
 
@@ -52,7 +53,7 @@ describe("codes and sessions", () => {
 });
 
 describe("gift form", () => {
-  const card = { design: "rose", sticker: "diya", font: "fancy", title: "" } as const;
+  const card = { design: "rose", sticker: "diya", font: "fancy", title: "", song: "none", custom: null } as const;
   const gift = { slug: "abc", type: "star" as const, card, message: "Hi", anonymous: false, name: "Asha" };
   it("drops the name of an anonymous sender", () => {
     const out = giftSchema.parse({ ...gift, anonymous: true });
@@ -69,6 +70,11 @@ describe("gift form", () => {
     expect(giftSchema.parse(gift).card.title).toBe("Happy New Year");
     expect(giftSchema.safeParse({ ...gift, card: { ...card, title: "a".repeat(41) } }).success).toBe(false);
     expect(giftSchema.safeParse({ ...gift, card: { ...card, design: "nope" } }).success).toBe(false);
+    expect(giftSchema.safeParse({ ...gift, card: { ...card, song: "nope" } }).success).toBe(false);
+    const own = (points: number[]) => ({ ...gift, card: { ...card, custom: { ...BLANK, strokes: [{ color: "red" as const, points }] } } });
+    expect(giftSchema.safeParse(own([1, 2, 3, 4])).success).toBe(true);
+    expect(giftSchema.safeParse(own([1, 2, 3, 999])).success).toBe(false);
+    expect(giftSchema.safeParse(own(Array(4001).fill(1))).success).toBe(false);
   });
   it("keeps line breaks in messages", () => {
     expect(giftSchema.parse({ ...gift, message: "a\r\nb" }).message).toBe("a\nb");

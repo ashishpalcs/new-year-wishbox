@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { CARD_KEYS, DEFAULT_TITLE, FONT_KEYS, GIFT_KEYS, LIMITS, STICKER_KEYS, THEME_KEYS } from "./options";
+import { CARD_KEYS, DEFAULT_TITLE, FONT_KEYS, GIFT_KEYS, LIMITS, PAINT_KEYS, STICKER_KEYS, THEME_KEYS } from "./options";
+import { SONG_KEYS } from "./songs";
 import { isTimeZone } from "./unlock";
 
 // Postgres text cannot hold NUL; the other control characters are never useful.
@@ -19,6 +20,22 @@ export const createBoxSchema = z.object({
   timezone: z.string().max(64).refine(isTimeZone, "We could not read your time zone."),
 });
 
+const whole = (min: number, max: number) => z.number().int().min(min).max(max);
+const customSchema = z
+  .object({
+    bg: z.enum(PAINT_KEYS),
+    ink: z.enum(PAINT_KEYS),
+    pattern: z.enum(["none", ...CARD_KEYS]),
+    place: z.enum(["top", "middle", "bottom"]),
+    stickers: z
+      .array(z.object({ type: z.enum(STICKER_KEYS), x: whole(0, 200), y: whole(0, 250), size: whole(20, 120), turn: whole(-180, 180) }))
+      .max(LIMITS.stickers),
+    strokes: z
+      .array(z.object({ color: z.enum(PAINT_KEYS), points: z.array(whole(0, 250)).min(4).max(LIMITS.points) }))
+      .max(LIMITS.strokes),
+  })
+  .refine((c) => c.strokes.reduce((n, s) => n + s.points.length, 0) <= LIMITS.points, "That drawing is too big. Undo a few lines.");
+
 export const giftSchema = z
   .object({
     slug: z.string().max(20),
@@ -28,6 +45,8 @@ export const giftSchema = z
       sticker: z.enum(STICKER_KEYS),
       font: z.enum(FONT_KEYS),
       title: line(LIMITS.title, `Keep the card title under ${LIMITS.title} characters.`).transform((s) => s || DEFAULT_TITLE),
+      song: z.string().refine((s) => SONG_KEYS.includes(s), "Pick a song from the list."),
+      custom: customSchema.nullable(),
     }),
     message: text(LIMITS.message, `Keep the message under ${LIMITS.message} characters.`).refine(
       Boolean,

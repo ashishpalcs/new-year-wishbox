@@ -13,7 +13,7 @@ beforeAll(async () => {
   // Mimic Supabase, which grants its public roles access to new tables.
   await pg.exec(`create role anon; create role authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;`);
-  const files = ["001_init", "002_cards"].map((f) => readFile(`supabase/migrations/${f}.sql`, "utf8"));
+  const files = ["001_init", "002_cards", "003_custom_cards"].map((f) => readFile(`supabase/migrations/${f}.sql`, "utf8"));
   const migration = (await Promise.all(files)).join("\n");
   await pg.exec(migration);
   await pg.exec(migration); // safe to repeat
@@ -30,7 +30,7 @@ afterAll(async () => {
 
 const make = (slug: string, unlockAt: Date) =>
   store.insertBox({ slug, name: "Asha", greeting: "", theme: "gold", timezone: "Asia/Kolkata", unlockAt, codeHash: slug });
-const card = { design: "rose", sticker: "diya", font: "fancy", title: "secret-title" } as const;
+const card = { design: "rose", sticker: "diya", font: "fancy", title: "secret-title", song: "diya", custom: null } as const;
 const gift = (slug: string, senderName: string | null = "Ravi") =>
   store.addGift({ slug, type: "star", message: "secret-words", senderName, card });
 
@@ -53,6 +53,15 @@ it("tells visitors only the designs and the count", async () => {
   const box = await store.boxBySlug("a");
   expect(await store.publicGifts(box!.id)).toEqual({ types: ["star"], total: 1 });
   expect(await store.publicGifts((await store.boxBySlug("b"))!.id)).toEqual({ types: [], total: 0 });
+});
+
+it("keeps a card made from scratch exactly as it was drawn", async () => {
+  const id = await make("own", new Date(Date.now() - 1000));
+  const custom = { bg: "gold", ink: "wine", pattern: "none", place: "top", stickers: [{ type: "heart", x: 10, y: 20, size: 48, turn: -15 }], strokes: [{ color: "red", points: [1, 2, 3, 4] }] } as const;
+  const own = { ...card, custom: { ...custom, stickers: [...custom.stickers], strokes: [{ color: "red" as const, points: [1, 2, 3, 4] }] } };
+  expect(await store.addGift({ slug: "own", type: "star", message: "hi", senderName: null, card: own })).toBe("ok");
+  const [g] = await store.ownerGifts(id);
+  expect((await store.openGift(id, g.id))?.card).toEqual(own);
 });
 
 it("handles missing and full boxes", async () => {

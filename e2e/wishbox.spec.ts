@@ -28,14 +28,25 @@ async function createBox(page: Page, name: string) {
   return { code, path: new URL(link).pathname };
 }
 
-async function leaveGift(page: Page, path: string, gift: string, message: string, name?: string) {
+async function leaveGift(page: Page, path: string, gift: string, message: string, name?: string, own = false) {
   await page.goto(path);
   await page.getByText(gift, { exact: true }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  await page.getByTitle("Marigold").click();
-  await page.getByTitle("Diya").click();
-  await page.getByText("Fancy", { exact: true }).click();
+  if (own) {
+    await page.getByRole("button", { name: "Make my own" }).click();
+    await page.getByRole("button", { name: "Add Heart" }).click();
+    await page.getByRole("button", { name: "Bigger" }).click();
+    const face = (await page.getByRole("group", { name: "Your card" }).boundingBox())!;
+    await page.getByRole("button", { name: "Draw", exact: true }).click();
+    await page.mouse.move(face.x + 40, face.y + 200);
+    await page.mouse.down();
+    await page.mouse.move(face.x + 90, face.y + 230, { steps: 5 });
+    await page.mouse.move(face.x + 200, face.y + 190, { steps: 5 });
+    await page.mouse.up();
+    await page.getByRole("button", { name: "Words", exact: true }).click();
+  } else await page.getByTitle("Diya light").click();
   await page.getByLabel("Words on the cover").fill("sealed-title");
+  await page.getByText("Street Parade", { exact: true }).last().click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByLabel("Message inside").fill(message);
   if (name) await page.getByLabel("Your name").fill(name);
@@ -55,7 +66,7 @@ test("make a box, collect gifts, wait, then open them", async ({ page, browser }
 
   const friendContext = await browser.newContext();
   const friend = await friendContext.newPage();
-  await leaveGift(friend, path, "Lantern", "sealed-one <b>bold</b>", "Ravindra");
+  await leaveGift(friend, path, "Lantern", "sealed-one <b>bold</b>", "Ravindra", true);
   await leaveGift(friend, path, "Letter", "sealed-two");
   const visitorSaw = record(friend);
   await friend.goto(path);
@@ -87,6 +98,7 @@ test("make a box, collect gifts, wait, then open them", async ({ page, browser }
   await expect(owner.getByTestId("message")).toHaveText("sealed-one <b>bold</b>");
   await expect(owner.getByText("From Ravindra")).toBeVisible();
   await expect(owner.getByText("sealed-title")).toBeHidden(); // the cover has swung open
+  await expect(owner.locator("dialog polyline")).toHaveCount(1); // the drawing arrived
   await owner.waitForTimeout(600);
   await owner.screenshot({ path: info.outputPath("message.png") });
   await owner.getByRole("button", { name: "Close" }).click();

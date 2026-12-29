@@ -138,8 +138,11 @@ let out: GainNode | null = null; // everything
 let channel: GainNode | null = null; // the current song
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-function begin(song = nextSong()) {
+let wanted: Song | undefined;
+function begin() {
   if (!ctx || !out) return;
+  const song = wanted ?? nextSong();
+  wanted = undefined;
   clearTimeout(timer);
   channel?.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
   const lane = ctx.createGain();
@@ -184,6 +187,14 @@ export const music = {
     if (off) return void ctx?.suspend();
     if (channel) set({ playing: true });
     void music.start();
+  },
+  /** Plays one song by its key, unless music is turned off. */
+  play(key: string) {
+    const song = SONGS.find((s) => s.key === key);
+    if (!song || state.muted) return;
+    wanted = song;
+    if (state.playing) begin();
+    else void music.start();
   },
   next() {
     if (state.playing) begin();
