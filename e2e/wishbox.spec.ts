@@ -28,8 +28,9 @@ function record(page: Page) {
   return async () => (await Promise.all(bodies)).join("\n");
 }
 
-async function createBox(page: Page, name: string) {
+async function createBox(page: Page, name: string, another = false) {
   await page.goto("/create");
+  if (another) await button(page, "Make another box").click();
   await page.getByLabel("Your name").fill(name);
   await page.getByText("Emerald").click();
   await button(page, "Add a line for your friends").click();
@@ -269,7 +270,7 @@ test("an old tab cannot delete another box of the same phone", async ({ page, co
   await button(page, "Box settings").click();
   await page.route("**/api/my-box", (route) => route.abort()); // the tab has not noticed yet
   const other = watch(await context.newPage());
-  const second = await createBox(other, "Zed");
+  const second = await createBox(other, "Zed", true);
   await button(page, "Delete my box").click();
   await button(page, "Delete it").click();
   await expect(page.getByText("Enter your private code again to do this.")).toBeVisible();
