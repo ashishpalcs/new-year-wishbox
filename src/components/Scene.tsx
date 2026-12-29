@@ -1,52 +1,55 @@
-import type { Theme } from "@/lib/options";
+import type { Look } from "@/lib/options";
 import { Fireworks } from "./Fireworks";
 import { WishBox } from "./WishBox";
 
-const STARS = Array.from({ length: 34 }, (_, i) => ({ x: (i * 197 + 31) % 800, y: (i * 83 + 17) % 230, r: 0.8 + (i % 3) * 0.5 }));
-// Rooftops: x, height, width
-const NEAR = [[0, 70, 70], [66, 100, 54], [118, 60, 80], [196, 86, 48], [242, 118, 40], [280, 62, 90], [368, 90, 60], [426, 56, 84], [508, 110, 46], [552, 72, 74], [624, 98, 52], [674, 60, 70], [742, 88, 58]];
-const EMBERS = Array.from({ length: 7 }, (_, i) => ({
-  left: `${(i * 41 + 7) % 100}%`,
-  animationDelay: `${-((i * 13) % 14)}s`,
-  animationDuration: `${9 + (i % 5) * 2}s`,
-  scale: `${0.5 + (i % 4) * 0.35}`,
-}));
+type Size = "big" | "small";
 
-/** Night sky, fireworks and rooftops, with the box and its gifts in front. */
-export function Scene({ theme, open, count, children }: { theme: Theme; open?: boolean; count?: number; children?: React.ReactNode }) {
+/**
+ * Fixed places for sixty lanterns, found by trying: any first few of them look balanced, and none touches the box.
+ * Each is "x y". y counts pixels from the top of the scene. x is a percentage: of half the sky above the box, or, further down, of the way from the box to the edge.
+ */
+const PLACES: Record<Size, { beside: number; spots: string }> = {
+  big: { beside: 146, spots: "-56 66,42 40,78 176,-10 24,-70 214,5 129,59 112,54 250,-56 146,-37 125,-29 271,-12 78,80 58,24 86,-85 99,-86 45,91 125,12 49,-30 46,30 122,8 292,-59 108,-55 24,-15 114,-28 179,54 72,65 23,16 215,-34 93,95 28,-100 72,99 89,-100 22,6 96,9 19,-77 125,-31 17,79 95,30 62,-13 49,-77 14,42 91,32 14,-100 120,-33 240,-77 72,-31 70,-70 45,61 51,8 74,99 50,16 112,-48 91,67 78,-70 92,-52 128,86 13,-44 47,45 128,96 149" },
+  small: { beside: 60, spots: "-52 98,56 84,34 30,-38 24,22 142,-8 146,-94 152,-66 48,99 130,-14 45,88 40,-96 61,98 170,60 42,8 35,8 105,-90 28,8 175,-33 174,55 115,8 72,-8 119,-95 119,99 101,-56 22,-8 78,-9 18,100 67,71 24,-48 134,54 17,66 148,100 14,-45 45,-98 88,-30 44,-73 13,-45 70,51 175,48 62,16 13,-72 175,-48 156,47 45,-81 49,22 121,-26 14,83 14,21 44,-8 97,72 44,85 115,-8 165,40 160,100 148,38 101,50 131,90 86,-3 45,-100 43" },
+};
+// Which layer each lantern hangs on: 0 near, 1 between, 2 far.
+const DEPTHS = "0102120122";
+const TINTS = ["", "", "red", "", "rose", "", ""];
+
+/** One glowing paper lantern for each gift, up to sixty. */
+export function Lanterns({ count, size = "big" }: { count: number; size?: Size }) {
+  const { beside, spots } = PLACES[size];
+  const all = spots.split(",").slice(0, count).map((spot, i) => {
+    const [x, y] = spot.split(" ").map(Number);
+    const part = x / 100;
+    const gap = y < beside ? 0 : Math.sign(x) - part;
+    return { depth: DEPTHS[i % 10], tint: TINTS[i % 7], left: `calc(50% + var(--r) * ${part} + var(--half) * ${+gap.toFixed(2)})`, top: `${y / 16}rem` };
+  });
   return (
-    <div className="scene relative isolate left-1/2 w-screen -translate-x-1/2 overflow-x-clip px-5 pt-14">
-      <svg viewBox="0 0 800 340" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 top-0 -z-20 h-80 w-full" aria-hidden="true">
-        {STARS.map((s, i) => (
-          <circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#ffeccb" className={i % 3 ? undefined : "twinkle"} style={{ animationDelay: `${i / 7}s` }} />
-        ))}
-      </svg>
-      <Fireworks />
-      <svg viewBox="0 0 800 340" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 top-0 -z-10 scene-city h-80 w-full" aria-hidden="true">
-        {NEAR.map(([x, h, w], i) => (
-          <g key={x}>
-            <rect x={x} y={340 - h} width={w} height={h} fill="#1a0608" />
-            {Array.from({ length: 3 }, (_, n) => (
-              <rect key={n} x={x + 8 + ((n * 17 + i * 5) % (w - 18))} y={340 - h + 12 + n * 16} width="4" height="5" fill="#ffc45c" opacity={(i + n) % 3 ? 0.8 : 0.15} className={(i + n) % 7 ? undefined : "twinkle"} />
-            ))}
-          </g>
-        ))}
-      </svg>
-      <div className="scene-floor absolute inset-x-0 bottom-0 top-80 -z-10" />
-      <div className="absolute inset-0 -z-10" aria-hidden="true">
-        {EMBERS.map((e, i) => (
-          <i key={i} className="ember" style={e} />
-        ))}
-      </div>
-      <WishBox theme={theme} open={open} className="mx-auto w-60 sm:w-68" />
-      <div className="relative mt-6 pb-6">
-        {count !== undefined && (
-          <p className="gift-count mx-auto mb-5 w-fit">
-            {count === 0 ? "No gifts yet" : count === 1 ? "1 gift inside" : `${count} gifts inside`}
-          </p>
-        )}
+    <div className="lanterns scene-art" aria-hidden="true">
+      {["2", "1", "0"].map((depth) => (
+        <div key={depth} className="lantern-layer" data-depth={depth}>
+          {all.map((l) => l.depth === depth && <i key={l.left + l.top} className="lantern" data-tint={l.tint || undefined} style={{ left: l.left, top: l.top }} />)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Night sky, rooftops and the wish box, with one lantern in the sky for each gift. */
+export function Scene({ look, name, open, lights, size = "big", hint = false, children }: { look: Look; name?: string; open?: boolean; lights?: number; size?: Size; hint?: boolean; children?: React.ReactNode }) {
+  return (
+    <div className="scene" data-size={size} data-lights={lights === undefined ? undefined : ""}>
+      <div className="scene-art scene-stars" />
+      <div className="scene-art scene-glow" />
+      <Fireworks auto={hint} />
+      <div className="scene-art scene-city" />
+      <div className="scene-art scene-floor" />
+      {!!lights && <Lanterns count={lights} size={size} />}
+      <WishBox look={look} name={name} open={open} className="scene-box" />
+      <div className="relative">
         {children}
-        <p className="mt-5 text-center text-mist motion-reduce:hidden">Tap the sky</p>
+        {hint && <p className="mt-3 text-center text-mist motion-reduce:hidden">Tap the sky for fireworks</p>}
       </div>
     </div>
   );

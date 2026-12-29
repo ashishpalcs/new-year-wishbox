@@ -7,7 +7,16 @@ process.env.E2E_DATABASE_URL = DATABASE_URL;
 export default defineConfig({
   testDir: "e2e",
   timeout: 45_000,
-  use: { actionTimeout: 8_000, ...devices["Pixel 7"], channel: "chrome", baseURL: "http://localhost:3177", screenshot: "only-on-failure" },
+  use: {
+    ...devices["Pixel 7"],
+    channel: "chrome",
+    baseURL: "http://localhost:3177",
+    actionTimeout: 8_000,
+    screenshot: "only-on-failure",
+    // A pretend microphone, so that voice wishes can be recorded.
+    permissions: ["microphone"],
+    launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
+  },
   webServer: [
     { command: "node scripts/dev-db.mjs --memory", port: 5477, env: { DEV_DB_PORT: "5477" } },
     {

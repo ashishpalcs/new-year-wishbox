@@ -56,3 +56,8 @@ export function MusicPlayer() {
     </div>
   );
 }
+
+/** Placeholder: the music builder writes this. */
+export function MusicButton({ className = "" }: { className?: string }) {
+  return <button type="button" data-music className={`icon-btn ${className}`} aria-label="Turn music on or off" onClick={music.toggle} />;
+}

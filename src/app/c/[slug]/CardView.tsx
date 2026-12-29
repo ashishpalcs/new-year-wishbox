@@ -1,0 +1,86 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { CardReveal, type Revealed } from "@/components/CardReveal";
+import { useOrigin } from "@/components/CopyButton";
+import { DeleteCard } from "@/components/DeleteCard";
+import { Envelope } from "@/components/Envelope";
+import { Icon } from "@/components/Icon";
+import { SharePanel } from "@/components/ShareBox";
+import { useDraft } from "@/lib/draft";
+import { music } from "@/lib/music";
+import { freshPage, madeHere } from "@/lib/phone";
+import { cardText } from "@/lib/share-text";
+import { newYear } from "@/lib/unlock";
+
+const never = () => () => {};
+const ShareStudio = dynamic(() => import("@/components/ShareStudio").then((m) => m.ShareStudio), { ssr: false });
+
+/** What the receiver sees: a sealed envelope, and after a tap the card with its song. */
+export function CardView({ wish, to, slug }: { wish: Revealed; to: string; slug: string }) {
+  const [state, setState] = useState<"sealed" | "opening" | "open">("sealed");
+  const [sharing, setSharing] = useState(false);
+  const { change } = useDraft("card");
+  const link = `${useOrigin()}/c/${slug}`;
+  const from = wish.senderName ?? "";
+  // The sender, looking at their own card.
+  const made = useSyncExternalStore(never, () => madeHere(slug), () => null);
+  const source = { ...wish, kind: "card" as const, to, from, year: newYear() };
+  useLayoutEffect(() => () => setSharing(false), []);
+
+  if (state !== "open") {
+    return (
+      <div className="mx-auto flex min-h-[70dvh] max-w-md flex-col items-center justify-center gap-7 text-center">
+        <h1 className="break-words text-4xl sm:text-5xl">{to ? `A New Year card for ${to}` : "A New Year card for you"}</h1>
+        <button
+          type="button"
+          className="w-full max-w-80 cursor-pointer rounded-2xl"
+          aria-label="Open the envelope"
+          disabled={state === "opening"}
+          onClick={() => {
+            // This tap is also what lets the browser play sound.
+            music.play(wish.card.song);
+            setState("opening");
+          }}
+        >
+          <Envelope card={wish.card} to={to} state={state} onDone={() => setState("open")} className="mx-auto w-full" />
+        </button>
+        <p className="text-lg text-mist">{state === "opening" ? "Opening…" : `From ${from}. Tap the seal to open it.`}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="mx-auto max-w-md">
+      <h1 className="sr-only">{to ? `A New Year card for ${to}` : "A New Year card for you"}</h1>
+      <CardReveal wish={wish} to={to} hold={1500} started />
+      <div className="reveal-extras mt-8 space-y-3 text-center">
+        {made ? (
+          <>
+            <p className="text-mist">You made this card.</p>
+            <SharePanel label={to ? `Send it to ${to}` : "Send on WhatsApp"} text={cardText(link, to)} url={link} source={source} extra="picture" />
+            <DeleteCard slug={slug} id={made} onDeleted={() => freshPage("/card")} />
+          </>
+        ) : (
+          <>
+            <Link href="/card" className="btn w-full" onClick={() => change({ to: from })}>
+              Send one back
+            </Link>
+            <button type="button" className="btn-quiet w-full gap-2" onClick={() => setSharing(true)}>
+              <Icon name="share" />
+              Save or share
+            </button>
+            <p className="pt-3 text-mist">
+              Want wishes that stay sealed till midnight?{" "}
+              <Link href="/create" className="link text-cream">
+                Make a wish box
+              </Link>
+            </p>
+          </>
+        )}
+      </div>
+      {sharing && <ShareStudio source={source} caption={`${from} made me this New Year card: ${link}`} url={link} onClose={() => setSharing(false)} />}
+    </div>
+  );
+}

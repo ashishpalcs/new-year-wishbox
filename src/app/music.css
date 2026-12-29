@@ -1,0 +1,48 @@
+/* ---------- Music ---------- */
+.bars {
+  display: flex;
+  height: 1.1rem;
+  align-items: flex-end;
+  gap: 2px;
+}
+.bars i {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleY(0.25);
+  transform-origin: bottom;
+}
+.bars[data-playing="true"] i {
+  animation: bars 0.9s ease-in-out infinite alternate;
+}
+.bars i:nth-child(2) {
+  animation-delay: -0.5s !important;
+}
+.bars i:nth-child(3) {
+  animation-delay: -0.2s !important;
+}
+.bars i:nth-child(4) {
+  animation-delay: -0.7s !important;
+}
+/* The title shows for a moment, then makes room. */
+.song-title {
+  overflow: hidden;
+  max-width: 0;
+  margin-right: -0.6rem;
+  white-space: nowrap;
+  font-weight: 600;
+  animation: song-title 6s ease-in-out;
+}
+@keyframes bars {
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes song-title {
+  8%,
+  85% {
+    max-width: 9rem;
+    margin-right: 0;
+  }
+}

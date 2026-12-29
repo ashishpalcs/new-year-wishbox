@@ -1,21 +1,32 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
-import { Countdown } from "@/components/Countdown";
-import { Gift } from "@/components/Gift";
-import { Scene } from "@/components/Scene";
-import { boxBySlug, publicGifts } from "@/lib/store";
-import { GiftForm } from "./GiftForm";
+import { cache, Suspense } from "react";
+import { currentBox } from "@/lib/auth";
+import { boxBySlug, countGifts } from "@/lib/store";
+import { localYear } from "@/lib/unlock";
+import { FriendBox } from "./FriendBox";
 
 type Props = { params: Promise<{ slug: string }> };
+// The page and its metadata ask for the same box.
+const findBox = cache(boxBySlug);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const box = await boxBySlug((await params).slug);
+  const { slug } = await params;
+  const box = await findBox(slug);
+  const robots = { index: false, follow: false };
+  if (!box) return { title: "Box not found", robots };
+  const title = `${box.ownerName}'s wish box`;
+  const description = box.unlocked
+    ? "Happy New Year! Leave a wish, it can be read right away."
+    : `Leave a secret wish. It stays sealed until ${localYear(box.unlockAt, box.timezone)} begins.`;
+  const url = box.preview ? `/api/box/${slug}/preview?v=${box.preview.slice(0, 8)}` : `/preview/${box.look.theme}.jpg`;
   return {
-    title: box ? `${box.ownerName}'s wish box` : "Box not found",
-    description: "Leave a New Year gift with a message inside.",
-    robots: { index: false, follow: false },
+    title,
+    description,
+    robots,
+    openGraph: { type: "website", siteName: "Wish Box", title, description, url: `/b/${slug}`, images: [{ url, width: 1000, height: 525, alt: title }] },
+    twitter: { card: "summary_large_image" },
   };
 }
 
@@ -29,44 +40,32 @@ export default function Page({ params }: Props) {
 
 async function Box({ params }: Props) {
   await connection();
-  const box = await boxBySlug((await params).slug);
+  const { slug } = await params;
+  const box = await findBox(slug);
   if (!box) {
     return (
-      <div className="py-16 text-center">
-        <h1 className="text-3xl">We could not find this box</h1>
+      <div className="mx-auto max-w-md py-16 text-center">
+        <h1 className="text-4xl">We could not find this box</h1>
         <p className="mb-6 mt-3 text-mist">The link may be incomplete, or the owner has deleted the box.</p>
-        <Link href="/create" className="btn">
+        <Link href="/create" className="btn w-full">
           Make my own box
         </Link>
       </div>
     );
   }
-  const gifts = await publicGifts(box.id);
+  const [total, mine] = await Promise.all([countGifts(box.id), currentBox()]);
   return (
-    <>
-      <div className="pt-4 text-center">
-        <h1 className="break-words text-5xl">{box.ownerName}&rsquo;s wish box</h1>
-        {box.greeting && <p className="mx-auto mt-3 max-w-lg break-words text-lg">{box.greeting}</p>}
-      </div>
-      <Scene theme={box.theme} open={box.unlocked} count={gifts.total}>
-        <div className="mx-auto flex max-w-sm flex-wrap justify-center gap-1">
-          {gifts.types.map((t, i) => (
-            <span key={i} className="gift-drop" style={{ animationDelay: `${i * 0.09}s` }}>
-              <Gift type={t} className="w-14" />
-            </span>
-          ))}
-        </div>
-              </Scene>
-      <div className="mx-auto max-w-lg">
-        <div className="my-7">
-          {box.unlocked ? (
-            <p className="text-center text-lg">This box is open, so your message can be read as soon as you send it.</p>
-          ) : (
-            <Countdown to={box.unlockAt.getTime()} />
-          )}
-        </div>
-        <GiftForm slug={box.slug} owner={box.ownerName} />
-      </div>
-    </>
+    <FriendBox
+      key={slug}
+      slug={slug}
+      owner={box.ownerName}
+      greeting={box.greeting}
+      look={box.look}
+      total={total}
+      unlockAt={box.unlockAt.getTime()}
+      unlocked={box.unlocked}
+      year={localYear(box.unlockAt, box.timezone)}
+      owns={mine === box.id}
+    />
   );
 }

@@ -15,19 +15,19 @@ Never put either one in GitHub, a chat or a screenshot.
 2. Name it `wishbox`.
 3. Set a database password using **only letters and numbers**, at least 20 of them.
    Symbols such as `@` or `#` can break the address in step 3. Save the password in your note.
-4. Choose the region closest to your friends. For India, choose **Mumbai**.
+4. Choose the region closest to your friends. For India, choose **Mumbai**. Note which one you chose, for step 7.
 5. Create the project and wait until it is ready.
 
 ## Step 2. Create the tables
 
 1. In Supabase, open **SQL Editor** and start a new query.
 2. Open `supabase/migrations/001_init.sql` from this project, copy everything, paste it and choose **Run**.
-3. Start another new query and do the same with `supabase/migrations/002_cards.sql`,
-   then once more with `supabase/migrations/003_custom_cards.sql`.
+3. Do the same with `002_cards.sql`, then `003_custom_cards.sql`, then `004_extras.sql`, from the same folder,
+   each in a new query and in this order.
 
-If Supabase warns about a query, check that you pasted the whole file. All three files are safe to run again.
+If Supabase warns about a query, check that you pasted the whole file. All four files are safe to run again.
 
-**Check:** **Table Editor** shows `boxes`, `gifts` and `rate_limits`, and `gifts` has a `card_design` column.
+**Check:** **Table Editor** shows `boxes`, `cards`, `gifts`, `media` and `rate_limits`.
 
 ## Step 3. Copy the database address
 
@@ -90,13 +90,18 @@ Save the result in your note as `APP_SECRET`. Do not reuse the one in `.env.loca
    Do not add `DB_POOL_SIZE`. It is only for the database on your computer.
 6. Choose **Deploy** and wait for it to finish.
 
-## Step 7. Move the site close to the database
+## Step 7. Keep the site close to the database
 
-Vercel starts new projects in the USA, which makes a database in India slow to reach.
+Every page asks the database, so the two should be in the same place. The file `vercel.json` says where the site runs:
 
-1. In the Vercel project, open **Settings**, then **Functions**, and find **Function Regions**.
-2. Choose the region that matches your database. For Mumbai it is **bom1**. Save.
-3. Open **Deployments**, open the **...** menu on the newest one and choose **Redeploy**.
+| Database region in Supabase | Write in `vercel.json` |
+|---|---|
+| Ireland (eu-west-1) | `dub1` (already there) |
+| Mumbai (ap-south-1) | `bom1` |
+| Singapore (ap-southeast-1) | `sin1` |
+| North Virginia (us-east-1) | `iad1` |
+
+If yours is not Ireland, change that one word, commit and push. Name one region only; the free plan allows no more.
 
 ## Step 8. Test it before you share it
 
@@ -104,13 +109,15 @@ Use the main address on the Vercel project page, such as `https://your-project.v
 the longer address of a single deployment, because it can ask visitors to log in.
 
 - [ ] Make a box on your phone and save its private code.
-- [ ] Send the link to a friend on WhatsApp and check that a preview picture appears.
-- [ ] Open the link in a private window, design a card and send a gift.
-- [ ] Your box shows "1 gift inside" and no sender name.
-- [ ] On another device, open **I have a code** and enter your code. Your box appears.
+- [ ] Send the link to a friend on WhatsApp and check that a preview picture with your box appears.
+- [ ] Choose **My Status** and put the picture on your WhatsApp Status. Paste the link as its caption.
+- [ ] Open the link in a private window, design a card, add a photo and your voice, and send the gift.
+- [ ] Your box shows "1 gift inside", and no sender name.
+- [ ] On another phone, open **My box** and enter your code. Your box appears.
 - [ ] The countdown ends at midnight on 1 January in your time zone.
+- [ ] Make a card with **Send a New Year card**, send it to yourself, and open it with the sound on.
 
-Then delete the test box from the bottom of the **My box** page and make your real one.
+Then delete the test box under **Box settings** on the **My box** page and make your real one.
 
 ## Optional: use your own domain
 
@@ -132,6 +139,11 @@ git push
 Vercel deploys each push to `main` by itself. If a change adds a file to `supabase/migrations/`,
 run that file in Supabase **before** you push.
 
+If Vercel builds from your own fork, the fork has to get the change too: open the fork on GitHub and choose
+**Sync fork**, then **Update branch**. Vercel starts by itself after that.
+
+Do not update the site on the evening of 31 December. If something breaks then, roll back instead.
+
 If an update breaks the site, open **Deployments** in Vercel, find the last one that worked and use
 **Instant Rollback** or **Promote** from its **...** menu.
 
@@ -144,7 +156,9 @@ To see the real error, open the project in Vercel and choose **Logs**.
 | "This page did not load", or making a box fails | Check `DATABASE_URL` and `APP_SECRET` in Vercel, then redeploy. New values only apply after a redeploy. |
 | Logs say `password authentication failed` | The password in `DATABASE_URL` is wrong, or the brackets are still there. |
 | Logs say `relation "boxes" does not exist` | Run `001_init.sql` (step 2). |
-| Making a box works but sending a gift fails | Run `002_cards.sql` and `003_custom_cards.sql` (step 2). |
+| Logs say that a column or the table `media` or `cards` does not exist | Run the files after `001_init.sql` (step 2). |
+| "Voice wishes are full tonight", or photos are left out | The free database is nearly full. Wishes in words still arrive. Delete old boxes, or move to a bigger plan. |
+| Every page is slow | The site and the database are far apart. See step 7. |
 | Logs say `APP_SECRET must be set` | Add `APP_SECRET` with at least 32 characters, then redeploy. |
 | Friends are asked to log in to Vercel | Share the main address from step 8, not a single deployment's address. |
 | The site worked before, but nothing loads after a quiet period | Free Supabase projects can be paused when unused. Open the project in Supabase and restore it. |

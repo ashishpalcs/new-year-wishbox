@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
 
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // no I, L, O or U
 export const COOKIE = "wishbox_owner";
@@ -37,3 +38,5 @@ export function readSession(value: string | undefined) {
   const b = Buffer.from(keyedHash("session", boxId));
   return a.length === b.length && timingSafeEqual(a, b) ? boxId : null;
 }
+/** The box this browser is signed in to. */
+export const currentBox = async () => readSession((await cookies()).get(COOKIE)?.value);

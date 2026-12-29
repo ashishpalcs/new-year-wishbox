@@ -1,218 +1,306 @@
 "use client";
 
-import confetti from "canvas-confetti";
-import { motion, useReducedMotion } from "motion/react";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { deleteBox, deleteGift, leaveBox, openGift } from "@/app/actions";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { BoxDetails } from "@/components/BoxFields";
+import { isStill } from "@/components/CardReveal";
 import { Countdown } from "@/components/Countdown";
-import { ErrorText, OFFLINE } from "@/components/ErrorText";
-import { Fireworks } from "@/components/Fireworks";
+import { Fortune } from "@/components/Fortune";
 import { Gift } from "@/components/Gift";
+import { Icon } from "@/components/Icon";
+import { Midnight } from "@/components/Midnight";
 import { Scene } from "@/components/Scene";
-import { ShareButtons } from "@/components/ShareButtons";
-import { WishCard } from "@/components/WishCard";
-import { music } from "@/lib/music";
-import { GIFTS, type Theme } from "@/lib/options";
-import type { OpenedGift, OwnerGift } from "@/lib/store";
+import { ShareBox } from "@/components/ShareBox";
+import { googleCalendar } from "@/lib/calendar";
+import { sendBoxPreview } from "@/lib/link-preview";
+import { GIFTS } from "@/lib/options";
+import { freshPage, isIos, recall, remember } from "@/lib/phone";
+import { sky } from "@/lib/sky";
+import type { OwnerGift } from "@/lib/store";
+import { Settings } from "./Settings";
 
-const PAGE = 12;
+const Story = dynamic(() => import("./Story").then((m) => m.Story), { ssr: false });
+const ShareStudio = dynamic(() => import("@/components/ShareStudio").then((m) => m.ShareStudio), { ssr: false });
 
-export function MyBox(p: {
-  slug: string;
-  name: string;
-  theme: Theme;
-  unlockAt: number;
-  year: number;
-  unlocked: boolean;
-  gifts: OwnerGift[];
-}) {
-  const router = useRouter();
-  const refresh = useCallback(() => router.refresh(), [router]);
-  const [selected, setSelected] = useState<(OwnerGift & { number: number }) | null>(null);
-  const [wanted, setPage] = useState(0);
-  const pages = Math.max(1, Math.ceil(p.gifts.length / PAGE));
-  const page = Math.min(wanted, pages - 1);
-  const shown = p.gifts.map((g, i) => ({ ...g, number: i + 1 })).slice(page * PAGE, (page + 1) * PAGE);
+const PAGE = 24;
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+const never = () => () => {};
 
-  // Pick up new gifts while the page is being looked at.
+export type Owned = BoxDetails & { slug: string; unlockAt: number; year: number; unlocked: boolean; gifts: OwnerGift[]; /** The box has its own link preview. */ drawn: boolean };
+
+export function MyBox(p: Owned) {
+  const { slug, unlockAt, year } = p;
+  const [box, setBox] = useState<BoxDetails>({ name: p.name, greeting: p.greeting, look: p.look });
+  const [{ unlocked, gifts }, setNow] = useState({ unlocked: p.unlocked, gifts: p.gifts });
+  const [zero, setZero] = useState(false);
+  const [reading, setReading] = useState<string | null>(null);
+  const [thanking, setThanking] = useState(false);
+  const [replay, setReplay] = useState(0);
+  const [pages, setPages] = useState(1);
+  const { name, look } = box;
+  const left = gifts.filter((g) => !g.opened);
+  const fresh = useFresh(slug, gifts.length);
+
+  // The page stays in memory after it is left. Open cards should not.
+  useLayoutEffect(
+    () => () => {
+      setReading(null);
+      setThanking(false);
+    },
+    [],
+  );
+
+  const busy = reading !== null;
+  const refresh = useCallback(async () => {
+    try {
+      const r = await fetch("/api/my-box", { cache: "no-store", signal: AbortSignal.timeout?.(8000) });
+      if (r.status === 401) return freshPage("/open"); // signed out or deleted in another window
+      if (r.ok) setNow(await r.json());
+    } catch {
+      // No signal. The page stays as it is and asks again later.
+    }
+  }, []);
+  // New gifts appear while the page is being looked at.
   useEffect(() => {
-    const check = () => document.visibilityState === "visible" && refresh();
+    if (busy) return;
+    const check = () => {
+      if (document.visibilityState === "visible" && navigator.onLine) void refresh();
+    };
     const t = setInterval(check, 60_000);
     document.addEventListener("visibilitychange", check);
     return () => {
       clearInterval(t);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [refresh]);
+  }, [refresh, busy]);
+  // At midnight the server says when the gifts may be opened. Every owner asks at a slightly different moment.
+  useEffect(() => {
+    if (!zero || unlocked) return;
+    const waits = [Math.random() * 3000, 2000, 3000, 5000, 10_000];
+    let t: ReturnType<typeof setTimeout>;
+    const ask = (n: number) => {
+      t = setTimeout(async () => {
+        await refresh();
+        ask(n + 1);
+      }, waits[n] ?? 20_000);
+    };
+    ask(0);
+    return () => clearTimeout(t);
+  }, [zero, unlocked, refresh]);
 
+  // Boxes from before link previews existed get theirs now.
+  const { drawn } = p;
+  const first = useRef({ look, name, year, unlocked });
+  useEffect(() => {
+    if (!drawn) void sendBoxPreview(first.current);
+  }, [drawn]);
+
+  // Whoever comes after midnight still gets the fireworks, once.
+  useEffect(() => {
+    if (!unlocked || recall(`seen_${slug}`) === year) return;
+    remember(`seen_${slug}`, year);
+    if (zero) return; // they have just had the whole show
+    const t = setTimeout(() => sky.show(year), 700);
+    return () => clearTimeout(t);
+  }, [unlocked, zero, slug, year]);
+
+  const openNext = () => left[0] && setReading(left[0].id);
   return (
     <>
-      {p.unlocked && <Fireworks show year={p.year} />}
-      <div className="mb-8 pt-4 text-center">
-        <h1 className="break-words text-5xl">{p.unlocked ? `Happy New Year, ${p.name}!` : `${p.name}’s wish box`}</h1>
-        <p className="mt-3 text-lg text-mist">
-          {p.unlocked ? "Tap a gift to open its card." : `Cards and names stay sealed until midnight on 1\u00a0January\u00a0${p.year}.`}
-        </p>
+      <div className="text-center">
+        <h1 className="break-words text-4xl sm:text-5xl">{unlocked ? `Happy New Year, ${name}!` : `${name}’s wish box`}</h1>
+        {!unlocked && (
+          <div className="mt-4">
+            <Countdown to={unlockAt} onDone={() => setZero(true)} />
+            <Remind at={unlockAt} />
+          </div>
+        )}
       </div>
-      {!p.unlocked && (
-        <div className="mb-6">
-          <Countdown to={p.unlockAt} onDone={refresh} />
+
+      <Scene look={look} name={name} open={unlocked} lights={gifts.length} size="big">
+        <div className="text-center" aria-live="polite">
+          <p className="gift-count">{gifts.length ? `${plural(gifts.length, "gift")} inside` : "No gifts yet"}</p>
+          {fresh > 0 && !unlocked && <p className="text-mist">{fresh} new since you last looked</p>}
         </div>
-      )}
-      <Scene theme={p.theme} open={p.unlocked} count={p.gifts.length}>
-        {p.gifts.length === 0 && <p className="text-center">Share your link to get the first one.</p>}
-        <ul className="mx-auto flex max-w-md flex-wrap justify-center gap-x-2 gap-y-3">
-          {shown.map((g, i) => (
-            <li key={g.id} className="gift-drop w-24" style={{ animationDelay: `${i * 0.09}s` }}>
-              <button
-                type="button"
-                className="gift-hover flex w-full cursor-pointer flex-col items-center rounded-xl px-1 py-2 hover:bg-dusk"
-                aria-label={`${GIFTS[g.type]}, gift ${g.number}${g.opened ? ", opened" : ""}`}
-                onClick={() => setSelected(g)}
-              >
-                <Gift type={g.type} className={`w-16 ${g.opened ? "opacity-60" : ""}`} />
-                <span className="mt-1">Gift {g.number}</span>
-                {g.opened && <span className="text-sm text-mist">Opened</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {pages > 1 && (
-          <div className="mt-4 flex items-center justify-center gap-4">
-            <button type="button" className="btn-quiet" disabled={page === 0} onClick={() => setPage(page - 1)}>Earlier</button>
-            <span>{page + 1} of {pages}</span>
-            <button type="button" className="btn-quiet" disabled={page === pages - 1} onClick={() => setPage(page + 1)}>Later</button>
+        {unlocked && left.length > 0 && (
+          <div className="mx-auto mt-4 max-w-md text-center">
+            <button type="button" className="btn w-full" onClick={openNext}>
+              {left.length === gifts.length ? "Open the first gift" : "Open the next gift"}
+            </button>
+            {left.length < gifts.length && <p className="mt-2 text-mist">{left.length} left to open</p>}
+          </div>
+        )}
+        {unlocked && gifts.length > 0 && !left.length && (
+          <div className="mx-auto mt-3 max-w-md space-y-3 text-center">
+            <p className="text-lg">{gifts.length === 1 ? "One wish, all yours." : `${gifts.length} wishes, all yours.`}</p>
+            <button type="button" className="btn w-full" onClick={() => setThanking(true)}>
+              Thank everyone on WhatsApp
+            </button>
+            <Link href="/my-box/book" className="btn-quiet w-full">
+              Keep all my wishes
+            </Link>
           </div>
         )}
       </Scene>
-      <section className="mx-auto mt-10 max-w-lg">
-        <h2 className="mb-3 text-3xl">Share your box</h2>
-        <ShareButtons slug={p.slug} />
-      </section>
-      <Settings />
-      {selected && <GiftDialog key={selected.id} gift={selected} unlocked={p.unlocked} onClose={() => { setSelected(null); refresh(); }} />}
+
+      <div className="mx-auto max-w-md">
+        {!unlocked && (
+          <div className="mt-2">
+            <ShareBox box={{ slug, name, look, lights: gifts.length, year, unlockAt, unlocked }} label="Ask friends for a wish" />
+          </div>
+        )}
+        {gifts.length > 0 ? (
+          <>
+            <ul className="mt-8 grid grid-cols-4 gap-1.5">
+              {gifts.slice(0, pages * PAGE).map((g, i) => (
+                <li key={g.id}>
+                  <GiftButton gift={g} number={i + 1} unlocked={unlocked} onOpen={() => setReading(g.id)} />
+                </li>
+              ))}
+            </ul>
+            {gifts.length > pages * PAGE && (
+              <button type="button" className="btn-quiet mx-auto mt-4 flex" onClick={() => setPages(pages + 1)}>
+                Show more
+              </button>
+            )}
+          </>
+        ) : (
+          !unlocked && (
+            <p className="mt-6 text-center text-mist">
+              Light the first lantern yourself:{" "}
+              <Link href={`/b/${slug}`} className="link text-cream">
+                write to your future self
+              </Link>
+            </p>
+          )
+        )}
+        {!unlocked && (
+          <div className="mt-12">
+            <Fortune />
+          </div>
+        )}
+        {unlocked && (
+          <details className="mt-10">
+            <summary className="link mx-auto block w-fit min-h-11 content-center px-3">Ask for more wishes</summary>
+            <div className="mt-3">
+              <ShareBox box={{ slug, name, look, lights: gifts.length, year, unlockAt, unlocked }} />
+            </div>
+          </details>
+        )}
+        <div className="mt-10 flex flex-wrap justify-center gap-x-4">
+          {unlocked && (
+            <button type="button" className="link min-h-11 px-2" onClick={() => setReplay(replay + 1)}>
+              Play midnight again
+            </button>
+          )}
+          <Settings
+            slug={slug}
+            year={year}
+            box={box}
+            onChanged={(next) => {
+              setBox(next);
+              void sendBoxPreview({ ...next, year, unlocked });
+            }}
+          />
+        </div>
+      </div>
+
+      {(!p.unlocked || replay > 0) && (
+        <Midnight to={unlockAt} year={year} look={look} name={name} lights={gifts.length} replay={replay} quiet={busy} onZero={() => setZero(true)}>
+          <p className="font-display text-4xl">Happy New Year, {name}!</p>
+          {unlocked ? (
+            left.length > 0 && (
+              <button type="button" className="btn mt-5" onClick={openNext}>
+                {left.length === gifts.length ? "Open the first gift" : "Open the next gift"}
+              </button>
+            )
+          ) : (
+            <p className="mt-4 text-mist">Opening your box…</p>
+          )}
+        </Midnight>
+      )}
+      {reading && (
+        <Story
+          gifts={gifts}
+          first={reading}
+          owner={name}
+          year={year}
+          onOpened={(id) => setNow((n) => ({ ...n, gifts: n.gifts.map((g) => (g.id === id ? { ...g, opened: true } : g)) }))}
+          onDeleted={(id) => setNow((n) => ({ ...n, gifts: n.gifts.filter((g) => g.id !== id) }))}
+          onClose={() => {
+            setReading(null);
+            void refresh();
+          }}
+        />
+      )}
+      {thanking && (
+        <ShareStudio
+          source={{ kind: "thanks", look, name, year, lights: gifts.length }}
+          caption={`Happy New Year ${year}! Thank you for the wishes in my box.`}
+          url={`${location.origin}/b/${slug}`}
+          onClose={() => setThanking(false)}
+        />
+      )}
     </>
   );
 }
 
-function GiftDialog({ gift, unlocked, onClose }: { gift: OwnerGift & { number: number }; unlocked: boolean; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const still = useReducedMotion();
-  const [inside, setInside] = useState<OpenedGift | null>(null);
-  const [open, setOpen] = useState(false);
-  const [error, setError] = useState("");
-  const [confirming, setConfirming] = useState(false);
-  const [pending, start] = useTransition();
-
+/** How many gifts came since the last visit from this phone. */
+const before = new Map<string, number>();
+function useFresh(slug: string, total: number) {
+  const last = useSyncExternalStore(
+    never,
+    () => {
+      if (!before.has(slug)) before.set(slug, recall<number>(`count_${slug}`) ?? 0);
+      return before.get(slug)!;
+    },
+    () => 0,
+  );
   useEffect(() => {
-    ref.current?.showModal();
-    if (!unlocked) return;
-    let live = true;
-    let timer: ReturnType<typeof setTimeout>;
-    // The gift shakes for at least a moment, then its card appears and unfolds.
-    Promise.all([openGift(gift.id), new Promise((r) => setTimeout(r, still ? 0 : 900))])
-      .then(([r]) => {
-        if (!live) return;
-        if (!r.ok) return setError(r.error);
-        setInside(r.gift);
-        music.chime();
-        timer = setTimeout(() => {
-          setOpen(true);
-          music.play(r.gift.card.song);
-        }, still ? 0 : 1300);
-      })
-      .catch(() => live && setError(OFFLINE));
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [gift.id, unlocked, still]);
+    remember(`count_${slug}`, total);
+  }, [slug, total]);
+  return last ? total - last : 0;
+}
 
-  // Drawn inside the dialog, because the page behind it is covered.
+function GiftButton({ gift, number, unlocked, onOpen }: { gift: OwnerGift; number: number; unlocked: boolean; onOpen: () => void }) {
+  const [refused, setRefused] = useState(false);
   useEffect(() => {
-    if (!inside || !canvas.current) return;
-    const fire = confetti.create(canvas.current, { resize: true, disableForReducedMotion: true });
-    fire({ particleCount: 70, spread: 100, startVelocity: 26, gravity: 0.7, ticks: 130, scalar: 0.8, origin: { y: 0.45 }, colors: ["#f6c453", "#ff8a5c", "#fff4e0", "#e8718a"] });
-    return () => fire.reset();
-  }, [inside]);
-
-  const remove = () =>
-    start(async () => {
-      try {
-        const r = await deleteGift(gift.id);
-        if (r.ok) onClose();
-        else setError(r.error);
-      } catch {
-        setError(OFFLINE);
-      }
-    });
-
+    if (!refused) return;
+    const t = setTimeout(() => setRefused(false), 2000);
+    return () => clearTimeout(t);
+  }, [refused]);
   return (
-    <dialog
-      ref={ref}
-      onClose={onClose}
-      onClick={(e) => e.target === ref.current && ref.current.close()}
-      aria-labelledby="gift-title"
-      className="m-auto w-[calc(100%-2rem)] max-w-md overflow-x-hidden rounded-3xl border border-gold/40 bg-panel p-0 text-cream backdrop:bg-night/85"
+    <button
+      type="button"
+      className="gift-hover relative flex w-full cursor-pointer flex-col items-center rounded-2xl px-1 py-2.5 hover:bg-dusk"
+      aria-label={`${GIFTS[gift.type] ?? "Gift"}, gift ${number}${gift.opened ? ", opened" : ""}`}
+      onClick={() => {
+        if (unlocked) return onOpen();
+        setRefused(true);
+        if (!isStill()) navigator.vibrate?.(40);
+      }}
     >
-      <canvas ref={canvas} className="pointer-events-none absolute inset-0 z-10 size-full" aria-hidden="true" />
-      <div className="p-6 text-center">
-        <h2 id="gift-title" className="text-3xl">
-          {GIFTS[gift.type]}, gift {gift.number}
-        </h2>
-        <div className="my-5" aria-live="polite">
-          {inside ? (
-            <motion.div initial={still ? false : { scale: 0.3, y: 60, rotate: -10, opacity: 0 }} animate={{ scale: 1, y: 0, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 120, damping: 13 }}>
-              <WishCard card={inside.card} open={open} message={inside.message} from={inside.senderName ? `From ${inside.senderName}` : "Anonymous"} className="mx-auto w-full max-w-80" />
-            </motion.div>
-          ) : (
-            <>
-              <Gift type={gift.type} className={`mx-auto my-8 w-36 ${unlocked && !error ? "gift-shake" : ""}`} />
-              {error ? (
-                <ErrorText>{error}</ErrorText>
-              ) : (
-                <p className="text-mist">{unlocked ? "Opening…" : "This card is sealed until midnight on New Year."}</p>
-              )}
-            </>
-          )}
-          {inside && error && <ErrorText>{error}</ErrorText>}
-        </div>
-        <button type="button" className="btn w-full" onClick={() => ref.current?.close()}>
-          Close
-        </button>
-        <button type="button" className="link mt-4 min-h-11 px-3" disabled={pending} onClick={() => (confirming ? remove() : setConfirming(true))}>
-          {pending ? "Deleting…" : confirming ? "Delete for good?" : "Delete this gift"}
-        </button>
-      </div>
-    </dialog>
+      <Gift type={gift.type} className={`w-16 ${gift.opened ? "opacity-55" : ""}`} />
+      {gift.opened && <Icon name="check" className="absolute right-2 top-1.5 size-4 text-gold" />}
+      <span className="absolute inset-x-0 bottom-0 text-xs font-semibold text-gold" aria-live="polite">
+        {refused && "Not until midnight"}
+      </span>
+    </button>
   );
 }
 
-function Settings() {
-  const [confirming, setConfirming] = useState(false);
+/** Midnight in the phone's own calendar, which rings even when the browser is closed. */
+function Remind({ at }: { at: number }) {
+  const href = useSyncExternalStore(
+    never,
+    () => (isIos() ? `/api/reminder?at=${at}` : googleCalendar({ title: "Open my wish box", details: `Your wish box opens at midnight: ${location.origin}/my-box`, at })),
+    () => undefined,
+  );
   return (
-    <section className="mx-auto mt-10 max-w-lg">
-      <div className="flex flex-wrap gap-x-6">
-        <form action={leaveBox}>
-          <button className="link min-h-11">Sign out on this device</button>
-        </form>
-        <button type="button" className="link min-h-11" onClick={() => setConfirming(true)}>
-          Delete my box
-        </button>
-      </div>
-      {confirming && (
-        <form action={deleteBox} className="panel mt-3">
-          <p>This deletes your box and every message in it. It cannot be undone.</p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <button className="btn">Delete my box</button>
-            <button type="button" className="btn-quiet" onClick={() => setConfirming(false)}>
-              Keep it
-            </button>
-          </div>
-        </form>
-      )}
-    </section>
+    <a href={href} target="_blank" rel="noreferrer" className="link mx-auto mt-2 flex min-h-11 w-fit items-center gap-2 px-3">
+      <Icon name="bell" className="text-gold" />
+      Remind me at midnight
+    </a>
   );
 }

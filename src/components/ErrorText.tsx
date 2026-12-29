@@ -6,3 +6,4 @@ export function ErrorText({ children }: { children: string }) {
   );
 }
 export const OFFLINE = "That did not go through. Check your connection and try again.";
+export const OFFLINE_SAFE = "No signal. Your card is safe on this phone. Try again in a moment.";

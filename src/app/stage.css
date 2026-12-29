@@ -1,0 +1,69 @@
+/* ---------- The whole screen for one card ---------- */
+.stage {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  background: radial-gradient(30rem 24rem at 50% 42%, #7a2a1c, #330e13 60%, #1d0709);
+  color: #fff4e0;
+}
+.stage[open] {
+  display: flex;
+  flex-direction: column;
+  animation: stage 0.3s ease-out;
+}
+.stage-middle {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+@keyframes stage {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A card lands, and what came with it follows once it is open. */
+.reveal-card {
+  animation: reveal-card 0.7s cubic-bezier(0.25, 1.35, 0.5, 1) backwards;
+}
+.reveal-extras {
+  animation: reveal-extras 0.8s 1.9s ease-out backwards;
+}
+@keyframes reveal-card {
+  from {
+    transform: translateY(4rem) scale(0.35) rotate(-10deg);
+    opacity: 0;
+  }
+}
+@keyframes reveal-extras {
+  from {
+    transform: translateY(1.5rem);
+    opacity: 0;
+  }
+}
+
+/* ---------- The page of kept wishes, on paper ---------- */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #fff;
+    color: #4a1019;
+  }
+  header,
+  footer,
+  .book-buttons {
+    display: none !important;
+  }
+  .book-wish {
+    break-inside: avoid;
+    border: 1px solid #dcb469;
+    print-color-adjust: exact;
+  }
+}

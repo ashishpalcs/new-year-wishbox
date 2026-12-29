@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
-import Link from "next/link";
 import { Suspense } from "react";
-import { COOKIE, readSession } from "@/lib/auth";
+import { CodeForm } from "@/components/CodeForm";
+import { currentBox } from "@/lib/auth";
 import { boxById, ownerGifts } from "@/lib/store";
 import { localYear } from "@/lib/unlock";
 import { MyBox } from "./MyBox";
@@ -18,16 +17,14 @@ export default function Page() {
 }
 
 async function Load() {
-  const id = readSession((await cookies()).get(COOKIE)?.value);
+  const id = await currentBox();
   const box = id && (await boxById(id));
   if (!box) {
     return (
-      <div className="py-16 text-center">
-        <h1 className="text-3xl">Enter your code to see your box</h1>
-        <p className="mb-6 mt-3 text-mist">This browser is not signed in to a wish box.</p>
-        <Link href="/open" className="btn">
-          Enter my code
-        </Link>
+      <div className="mx-auto max-w-md pt-4">
+        <h1 className="text-center text-4xl sm:text-5xl">Open your wish box</h1>
+        <p className="mb-5 mt-3 text-center text-mist">Use the private code you saved when you made it.</p>
+        <CodeForm />
       </div>
     );
   }
@@ -35,10 +32,12 @@ async function Load() {
     <MyBox
       slug={box.slug}
       name={box.ownerName}
-      theme={box.theme}
+      greeting={box.greeting}
+      look={box.look}
       unlockAt={box.unlockAt.getTime()}
       year={localYear(box.unlockAt, box.timezone)}
       unlocked={box.unlocked}
+      drawn={!!box.preview}
       gifts={await ownerGifts(box.id)}
     />
   );

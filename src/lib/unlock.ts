@@ -41,3 +41,8 @@ export function unlockAt(now: Date, tz: string) {
   for (let i = 0; i < 2; i++) t += target - wallClock(t, tz);
   return new Date(t);
 }
+
+/** The year being wished for: the coming one, or in January the one that has just begun. */
+export function newYear(now = new Date()) {
+  return now.getFullYear() + (now.getMonth() === 0 ? 0 : 1);
+}

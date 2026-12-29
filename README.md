@@ -1,7 +1,15 @@
 # Wish Box
 
-Make a New Year wish box, share its link, and let friends leave gifts with messages inside.
-Messages stay sealed until midnight on 1 January. The design and decisions are in [PLAN.md](PLAN.md).
+Make a New Year wish box and share its link. Friends fill it with gifts, each with a card, and everything
+stays sealed until midnight on 1 January. Or send a New Year card on its own.
+
+- **Cards:** ready-made ones, or your own with colours, patterns, stickers, drawing, lettering and a tune you made.
+- **Inside a card:** a wish, a photo, a wish in your own voice, and a promise on a golden ticket.
+- **At midnight:** a last minute, a countdown with bells, the box opens and the year is written in fireworks.
+- **WhatsApp:** pictures and short videos for your Status, cards for a chat, and a preview above every link.
+- **Private:** no accounts, no tracking. A box shows how many gifts it holds, never who sent them.
+
+The design and the decisions behind it are in [PLAN.md](PLAN.md).
 
 ## Run it on this computer
 
@@ -16,8 +24,8 @@ npm run dev        # terminal 2: http://localhost:3000
 ## Tests
 
 ```
-npm test                              # logic, database and privacy rules
-npm run build && npm run test:e2e     # full journey in Chrome, phone size
+npm test                              # rules, songs, voice, pictures, database and privacy
+npm run build && npm run test:e2e     # full journeys in Chrome, phone size
 ```
 
 ## Put it online

@@ -1,97 +1,101 @@
 # New Year Wish Box: plan
 
-## Context
+## The idea
 
-You want a New Year version of https://abeto.app/. Anyone can create their own wish box and share a link. Friends add a gift with a message, either named or anonymous, and the box opens at New Year.
+Every gift is a light. Sending one raises a paper lantern into the night sky above a friend's box, so a loved
+box has a sky full of lights, and nobody can tell whose light is whose. At midnight on 1 January the box opens,
+and each gift turns out to hold a card.
 
-Abeto's landing page confirms the model: create a tree, return with a code, friends leave gifts with messages, open on 25 December. Its inner screens could not be seen, so the flows below are our own design. We will not copy its artwork or text.
-
-**Your choices:** no rush, 2D illustrated box, opens at midnight on 1 January, Supabase + Vercel.
+The model is known from Christmas tree sites such as https://abeto.app/. The artwork, words and music here are our own.
 
 ## What people can do
 
 | Person | Flow |
 |---|---|
-| **Owner** | Enter name, greeting and box colour → get a share link and a private code → watch gifts arrive → open them after midnight |
-| **Friend** | Open the link → pick a gift → design its card → write a message → add a name or choose anonymous → send. No account needed |
-| **Friend, afterwards** | Sees "Create your own box", which is how the site spreads |
+| **Owner** | Dress a box and name it → save a private code → share the link → watch lanterns arrive → open the gifts one after another at midnight → answer, thank, keep |
+| **Friend** | Open the link → pick a gift → choose a card or make one → write, and perhaps add a photo, a voice wish and a promise → seal it. No account needed |
+| **Friend, afterwards** | Can take the gift back until midnight, sees the owner's answer on the same phone, and can make a box of their own |
+| **Anyone** | Make a card and send it by its own link. It arrives in an envelope and opens with its song |
 
-- **Before midnight:** the owner sees the gifts, how many there are and a countdown, but not the cards, names or messages.
-- **After midnight:** fireworks play, then the owner taps each gift to read it.
-- **Visitors** see the box and its gifts, never the names or messages.
-- **Anonymous** means no name is saved at all. The form says so.
+- **Before midnight** the owner sees the gifts, how many there are and a countdown, but no card, name or message.
+- **Visitors** see the box and the number of gifts, never who sent them.
+- **Without a name** means that no name is saved at all.
 
 ### Which New Year?
 
-Opening time is calculated when a box is created, using the owner's time zone:
+Opening time is set when a box is made, in the owner's time zone, which can be changed on the form.
 
-- Created February to December: opens at 00:00 on the next 1 January.
-- Created in January: that midnight has passed, so gifts can be opened as they arrive.
+- Made from February to December: opens at 00:00 on the next 1 January.
+- Made in January: that midnight has passed, so gifts can be opened as they arrive.
 
-So the site works whenever it is finished: this January if it is ready, and for 1 January 2028 after that.
+## Sharing on WhatsApp
+
+- **The link** carries a picture of the owner's own box or of the sender's own card. The phone that makes it draws
+  that picture, because phones have every script; pictures drawn on a server broke Hindi names. Where a phone cannot,
+  a ready-made picture from `public/preview/` is used. WhatsApp needs it to be small, so it stays under 100 kB.
+- **Status** gets a 9:16 picture, or a short video with music where the phone can make one. A chat gets a 4:5 picture.
+  They are drawn on the phone and never sent to the site.
+- iPhones drop either the picture or its text when both are shared, so there the link is copied instead, to be pasted.
+- Names are left out of card pictures for a Status unless switched on, because a Status is public.
 
 ## Technical approach
 
-Next.js (App Router, TypeScript), Tailwind CSS, Motion for animation, `canvas-confetti` for fireworks, Zod for validation and Supabase Postgres. Hosted on Vercel.
-
-New folder: `C:\Users\91969\Desktop\new-year-wishbox`
+Next.js (App Router, TypeScript), Tailwind CSS, Zod, Supabase Postgres, hosted on Vercel. Few packages on purpose:
+`canvas-confetti` for one burst, `mediabunny` to write video files, `uqr` for QR codes. Artwork is SVG in the code,
+music is played from notes by the browser, and there are no downloads for either.
 
 ```
-PLAN.md                         this plan
-supabase/migrations/001_init.sql
-src/app/page.tsx                landing
-src/app/create/page.tsx         create a box
-src/app/open/page.tsx           return with code
-src/app/b/[slug]/page.tsx       public box, leave a gift
-src/app/my-box/page.tsx         owner view
-src/app/b/[slug]/opengraph-image.tsx   WhatsApp/social preview
-src/app/actions.ts              server actions
-src/lib/{db,auth,unlock,validation,rate-limit}.ts
-src/components/{WishBox,Gift,GiftPicker,Countdown,Fireworks,ShareButtons}.tsx
+supabase/migrations/         the database, in order
+src/app/                     pages: home, create, b/[slug] (friends), my-box (owner), card, c/[slug] (a sent card)
+src/app/actions.ts           everything that changes data
+src/app/api/                 the clock, new gifts, answers, pictures and voices
+src/lib/store.ts             every database query
+src/lib/options.ts           every colour, design, sticker and limit
+src/lib/music.ts, songs.ts   the songs and the player
+src/lib/poster/              pictures and videos for sharing
+src/lib/voice.ts, photo.ts   voice wishes and photos
+src/components/art/          the drawings
 ```
 
 ### Database
 
-- **boxes:** `id`, `slug` (unique, random), `owner_name`, `greeting`, `theme`, `timezone`, `unlock_at`, `code_hash` (unique), `created_at`
-- **gifts:** `id`, `box_id` (deleted with its box), `gift_type`, `message` (max 500), `sender_name` (empty if anonymous), `card_design`, `card_sticker`, `card_font`, `card_title`, `opened_at`, `created_at`
-- **rate_limits:** `key`, `window_start`, `count`
+- **boxes:** slug, owner, line for friends, look, time zone, opening time, hash of the private code
+- **gifts:** box, kind of gift, card, message, promise, sender (empty if anonymous), when it was opened, the owner's answer
+- **cards:** cards sent on their own; deleted after about four months
+- **media:** photos, voice wishes and link previews, apart from the rest so that lists never load them
+- **rate_limits:** counts of recent actions
 
-### Privacy and safety rules
+### Rules that must not change
 
-1. The browser never talks to Supabase. Row Level Security is on with no public policies, and only server code holds the secret key.
-2. Messages are withheld by the server until `unlock_at`, not just hidden on screen.
-3. The owner code is 12 random characters, shown once and stored only as a keyed hash. Entering it sets a signed, HTTP-only cookie.
-4. Creating boxes, sending gifts and trying codes are all rate limited, using a hashed IP address that is deleted after a day.
-5. Messages are shown as plain text only. The owner can delete any gift or the whole box.
-6. Box pages are marked `noindex` so they stay out of search engines.
+1. The browser never talks to Supabase. Row Level Security is on with no public policies.
+2. What is in a gift is withheld by the server until the box opens, not just hidden on screen. One query reads it,
+   and it checks the owner and the time.
+3. The private code is 12 random characters, stored only as a keyed hash. Entering it sets a signed, HTTP-only cookie.
+   There is no email or login, so a lost code cannot be recovered; the phone that made the box remembers it, and the
+   owner is asked to keep it before anything else.
+4. `APP_SECRET` never changes after launch. All codes depend on it.
+5. A gift has an id made by the friend's phone, so sending it again after a lost signal never makes two.
+6. Actions are rate limited by a scrambled network address, which is deleted after a day. A right code always works.
+7. Text is shown as text only. Photos and voices are checked byte by byte and served under one fixed type.
+8. Box and card pages stay out of search engines.
+9. Migrations only add things, so the version that is online keeps working while a new one is put in place.
 
-**Trade-off:** with no email or login, a lost code cannot be recovered. The create screen therefore has "Copy" and "Send to myself on WhatsApp" buttons, and asks the owner to confirm they saved it.
+### Look and sound
 
-### Look
+Wine-red night, gold and warm accents, **no blue anywhere**. Drawn for phones first. Everything that moves stands
+still for people who ask their phone for less motion. A different song plays on each visit, with an off switch that
+is remembered; every card can carry a song, or a tune its sender made.
 
-Wine-red night sky, gold and warm coral accents, no blue anywhere, and a glowing 3D box. About 8 original SVG gifts: wrapped present, lantern, sparkler, lucky star, sweets, clock, bouquet and envelope. Gifts pile around the box, with paging once there are many. Designed for phones first, with reduced-motion support. A different greeting song plays on each visit, with an off switch that is remembered.
+## Limits
 
-## Build steps
+500 gifts in a box, 500 characters in a wish, 15 seconds of voice, photos of about 100 kB. The free database holds
+500 MB: from 380 MB on, photos and voices are left out while wishes in words still arrive.
 
-1. **Set up:** create the folder, save this plan as `PLAN.md`, scaffold the project and initialise git.
-2. **Data:** migration, database access, unlock-time logic, code hashing and their tests.
-3. **Core flow, plain styling:** create → share → leave gift → return with code → open.
-4. **Design:** box, gifts, countdown and opening animation.
-5. **Sharing:** WhatsApp button, copy link, native share and preview image.
-6. **Protection:** rate limits, deletion, error and empty states, short privacy page.
-7. **Launch:** deploy, then test on real phones.
+## Checks
 
-**First version leaves out:** real or paid gifts, photo and voice messages, accounts, email reminders and extra languages. Hindi is a good first addition.
-
-## What you need to do
-
-- Create free Supabase and Vercel accounts, then put the keys in `.env.local` yourself. Steps 1 and 2 can start without them.
-- Choose a site name and, if you want one, a domain. "Wish Box" is a placeholder.
-- Before launch, check the current free-plan terms: whether Supabase pauses inactive projects (this matters for a seasonal site), and whether Vercel's free plan allows a donation button if you add one.
-
-## Verification
-
-- **Unit tests (Vitest):** unlock time for India, New York and Auckland; December, January and February creation dates; invalid time zones; code hashing; message limits.
-- **End-to-end tests (Playwright, phone size):** create a box, leave one named and one anonymous gift, return with the code, confirm messages are sealed, move `unlock_at` into the past, then open them.
-- **Privacy checks:** before unlock, no network response contains a message; visitor responses never contain names; the public Supabase key cannot read any table; one owner cannot open or delete another's gifts.
-- **Manual:** `npm run build` passes, the WhatsApp preview looks right, and the animation is smooth on a low-cost Android phone.
+- **Unit tests:** opening times, codes, form rules, songs, the voice format, pictures, and every database query with
+  its privacy rule.
+- **Full journeys in Chrome:** a box from making to deleting, midnight with the pages open, a lost signal, a card by
+  its link, wrong codes, and the preview above a link.
+- **By hand, on real phones:** a WhatsApp Status from Android and iPhone, sound after the first tap on an iPhone,
+  drawing and dragging stickers, a photo and a voice wish, and a rehearsal of midnight.
