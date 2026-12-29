@@ -1,26 +1,69 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-night: #0c1338;
+  --color-dusk: #232a68;
+  --color-panel: #18204f;
+  --color-line: #5b65a8;
+  --color-cream: #fff6e3;
+  --color-mist: #c3c9ec;
+  --color-gold: #ffc857;
+  --color-coral: #ff8a70;
+  --font-sans: var(--font-hind);
+  --font-display: var(--font-baloo);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html {
+  background: #0c1338;
+  color-scheme: dark;
+}
+body {
+  color: var(--color-cream);
+  font-family: var(--font-hind), system-ui, sans-serif;
+  background: linear-gradient(#0c1338, #232a68 60rem);
+}
+h1,
+h2 {
+  font-family: var(--font-baloo), system-ui, sans-serif;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+:focus-visible {
+  outline: 3px solid #ffc857;
+  outline-offset: 3px;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-gold px-6 py-2.5 text-center text-lg font-semibold text-night transition-colors hover:bg-[#ffd989] disabled:cursor-default disabled:opacity-60;
+  }
+  .btn-quiet {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-line px-5 py-2.5 text-center font-semibold text-cream transition-colors hover:bg-dusk disabled:opacity-60;
+  }
+  .link {
+    @apply cursor-pointer underline decoration-line underline-offset-4 hover:decoration-gold;
+  }
+  .field {
+    @apply w-full rounded-xl border border-line bg-night px-4 py-3 text-lg text-cream placeholder:text-mist/70;
+  }
+  .panel {
+    @apply rounded-2xl bg-panel p-5 sm:p-7;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.twinkle {
+  animation: twinkle 4s ease-in-out infinite alternate;
+}
+@keyframes twinkle {
+  to {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

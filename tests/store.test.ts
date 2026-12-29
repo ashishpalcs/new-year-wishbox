@@ -1,0 +1,80 @@
+import { readFile } from "node:fs/promises";
+import { PGlite } from "@electric-sql/pglite";
+import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { db } from "@/lib/db";
+import * as store from "@/lib/store";
+
+let pg: PGlite;
+let server: PGLiteSocketServer;
+
+beforeAll(async () => {
+  pg = await PGlite.create();
+  // Mimic Supabase, which grants its public roles access to new tables.
+  await pg.exec(`create role anon; create role authenticated;
+    alter default privileges in schema public grant all on tables to anon, authenticated;`);
+  const migration = await readFile("supabase/migrations/001_init.sql", "utf8");
+  await pg.exec(migration);
+  await pg.exec(migration); // safe to repeat
+  server = new PGLiteSocketServer({ db: pg, port: 5466, host: "127.0.0.1", maxConnections: 10 });
+  await server.start();
+  process.env.DATABASE_URL = "postgres://postgres:postgres@127.0.0.1:5466/postgres";
+  process.env.DB_POOL_SIZE = "1";
+});
+afterAll(async () => {
+  await db().end();
+  await server.stop();
+  await pg.close();
+});
+
+const make = (slug: string, unlockAt: Date) =>
+  store.insertBox({ slug, name: "Asha", greeting: "", theme: "gold", timezone: "Asia/Kolkata", unlockAt, codeHash: slug });
+const gift = (slug: string, senderName: string | null = "Ravi") =>
+  store.addGift({ slug, type: "star", message: "secret-words", senderName });
+
+it("keeps messages sealed until the unlock time, and owners apart", async () => {
+  const a = await make("a", new Date(Date.now() + 3_600_000));
+  const b = await make("b", new Date(Date.now() - 1000));
+  expect(await gift("a")).toBe("ok");
+  const [g] = await store.ownerGifts(a);
+  expect(g).toMatchObject({ senderName: "Ravi", opened: false });
+  expect(JSON.stringify(g)).not.toContain("secret-words");
+  expect(await store.openGift(a, g.id)).toBeNull();
+
+  await pg.query("update boxes set unlock_at = now() - interval '1 minute' where slug = 'a'");
+  expect(await store.openGift(b, g.id)).toBeNull(); // someone else's box
+  await store.deleteGift(b, g.id);
+  expect(await store.openGift(a, g.id)).toBe("secret-words");
+  expect((await store.ownerGifts(a))[0].opened).toBe(true);
+});
+
+it("tells visitors only the designs and the count", async () => {
+  const box = await store.boxBySlug("a");
+  expect(await store.publicGifts(box!.id)).toEqual({ types: ["star"], total: 1 });
+  expect(await store.publicGifts((await store.boxBySlug("b"))!.id)).toEqual({ types: [], total: 0 });
+});
+
+it("handles missing and full boxes", async () => {
+  expect(await gift("nope")).toBe("missing");
+  const id = await make("full", new Date());
+  await pg.query("insert into gifts (box_id, gift_type, message) select $1, 'star', 'x' from generate_series(1, 500)", [id]);
+  expect(await gift("full", null)).toBe("full");
+  await store.deleteBox(id);
+  expect((await pg.query("select 1 from gifts where box_id = $1", [id])).rows).toHaveLength(0);
+});
+
+it("counts attempts per window", async () => {
+  expect(await store.hit("k", 60)).toBe(1);
+  expect(await store.hit("k", 60)).toBe(2);
+  expect(await store.hit("other", 60)).toBe(1);
+});
+
+it("blocks Supabase's public roles", async () => {
+  for (const table of ["boxes", "gifts", "rate_limits"]) {
+    await pg.exec("set role anon");
+    await expect(pg.query(`select * from ${table}`)).rejects.toThrow(/permission denied/);
+    await pg.exec("reset role");
+  }
+  const { rows } = await pg.query("select 1 from pg_class where relname in ('boxes','gifts','rate_limits') and relrowsecurity");
+  expect(rows).toHaveLength(3);
+});
