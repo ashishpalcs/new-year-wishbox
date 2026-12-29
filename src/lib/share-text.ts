@@ -8,4 +8,5 @@ export const boxText = (url: string, year: number, when: "early" | "today" | "op
 export const cardText = (url: string, to: string) => `${to ? `${to}, I` : "I"} made you a New Year card. Tap to open it, and turn the sound on: ${url}`;
 export const codeNote = (url: string) => `My Wish Box. PRIVATE, do not forward.\nThis opens my box: ${url}`;
 
-export const whatsapp = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
+// Half an emoji, left by a cut, would make encodeURIComponent throw.
+export const whatsapp = (text: string) => `https://wa.me/?text=${encodeURIComponent(text.replace(/\p{Surrogate}/gu, ""))}`;

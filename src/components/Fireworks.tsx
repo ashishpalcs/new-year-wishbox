@@ -60,7 +60,9 @@ function createSky(canvas: HTMLCanvasElement, glow: HTMLElement, flight: HTMLEle
 
   const shells: Shell[] = [];
   const sparks: Spark[] = [];
-  let inView = false;
+  // The browser tells later on whether the canvas is in view, but a show may begin at once.
+  const now = canvas.getBoundingClientRect();
+  let inView = now.width > 0 && now.bottom > 0 && now.top < innerHeight;
   let frame = 0;
   let last = 0;
   let clock = 0;
@@ -93,7 +95,9 @@ function createSky(canvas: HTMLCanvasElement, glow: HTMLElement, flight: HTMLEle
   const boom = () => {
     if (clock - boomed < 0.3) return;
     boomed = clock;
-    music.boom();
+    try {
+      music.boom();
+    } catch {}
   };
 
   const burst = ({ x, y, hue, loud, dots }: Shell) => {

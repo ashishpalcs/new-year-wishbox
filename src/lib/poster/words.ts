@@ -52,7 +52,9 @@ export function wrap(g: Ctx, text: string, width: number): string[] {
 export function balance(g: Ctx, text: string, width: number): string[] {
   const best = wrap(g, text, width);
   if (best.length < 2) return best;
-  let [low, high] = [width / best.length, width];
+  // Never narrower than the longest word, which would then be broken.
+  const word = Math.max(...text.split(/\s+/).map((w) => g.measureText(w).width));
+  let [low, high] = [Math.min(width, Math.max(width / best.length, word)), width];
   for (let i = 0; i < 9; i++) {
     const middle = (low + high) / 2;
     if (wrap(g, text, middle).length > best.length) low = middle;
@@ -67,6 +69,7 @@ export function fit(g: Ctx, text: string, face: Face, box: { width: number; heig
   const spread = (box.leading ?? 1.16) * (isHindi(text) ? 1.12 : 1);
   for (let size = box.max; ; size = Math.max(box.min, Math.floor(size * 0.955))) {
     g.font = font(face, size);
+    if (size > box.min && text.split(/\s+/).some((word) => g.measureText(word).width > box.width)) continue; // Smaller letters are better than a broken word.
     let lines = (box.even ? balance : wrap)(g, text, box.width);
     const leading = size * spread;
     if (lines.length * leading > box.height && size > box.min) continue;

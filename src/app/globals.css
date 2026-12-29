@@ -127,11 +127,4 @@ html:has(dialog[open]) {
     animation: none !important;
     transition: none !important;
   }
-  /* Resting positions that the animations would otherwise set. */
-  .wb-tilt {
-    transform: rotateX(-21deg) rotateY(-32deg);
-  }
-  [data-open="true"] > .wb-stage .wb-lid {
-    transform: translateY(-25cqw) rotateX(-8deg) rotateZ(11deg);
-  }
 }

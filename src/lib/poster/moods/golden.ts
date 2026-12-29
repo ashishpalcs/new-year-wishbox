@@ -302,7 +302,7 @@ function flake(g: Ctx, x: number, y: number, size: number, turn: number, seed: n
 function sunOf({ hero, floor, shape, w }: Stage) {
   const x = w / 2;
   if (floor !== null) return { x, y: hero.y + hero.h * 0.5, r: hero.w * (shape === "link" ? 0.6 : 0.69) };
-  return shape === "link" ? { x, y: hero.y + hero.h / 2, r: hero.h * 0.5 } : { x, y: hero.y + hero.h * 0.42, r: hero.h * 0.45 };
+  return shape === "link" ? { x, y: hero.y + hero.h / 2, r: hero.h * 0.5 } : { x, y: hero.y + hero.h * (hero.w > hero.h * 0.78 ? 0.52 : 0.42), r: hero.h * 0.45 }; // A closed card has a name above it, clear of the petals.
 }
 
 export const golden: MoodSet = {

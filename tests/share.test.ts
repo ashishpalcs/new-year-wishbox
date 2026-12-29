@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { copyText, isApple, isInApp, mainLabel, nextStep, outcome, readPhone, savedText, saveFile, shareData, shareFile, type Phone } from "@/lib/share";
+import { copyText, isApple, isInApp, mainLabel, nextStep, outcome, readPhone, savedText, saveFile, shareData, shareFile, waitText, type Phone } from "@/lib/share";
 
 const ANDROID = "Mozilla/5.0 (Linux; Android 14; 23053RN02A) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Mobile Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
@@ -90,10 +90,11 @@ describe("words", () => {
     const said: string[] = [];
     for (const apple of [true, false]) for (const inApp of [true, false]) for (const shares of [true, false]) for (const spot of ["status", "chat"] as const) for (const video of [true, false]) {
       const p = phone({ apple, inApp, shares });
-      said.push(nextStep(p, { spot, video }), savedText(p, { spot, video }));
+      said.push(nextStep(p, { spot, video }), savedText(p, { spot, video }), waitText({ spot, video }));
       expect(nextStep(p, { spot, video }).includes("copied")).toBe(apple && shares);
     }
     expect(said.every((t) => t.length <= 90 && !/[!\u2013\u2014]| - /.test(t))).toBe(true);
+    expect(waitText({ spot: "chat", video: true })).toBe("Please keep this open for a moment. Then send it in a chat on WhatsApp.");
     expect(nextStep(phone({}), { spot: "status", video: false })).toBe("Choose WhatsApp, then My status.");
     expect(nextStep(phone({ shares: false }), { spot: "status", video: false })).toBe("Then add it to your Status in WhatsApp.");
     expect(nextStep(phone({ shares: false, inApp: true }), { spot: "status", video: false })).toMatch(/^Press and hold the picture/);

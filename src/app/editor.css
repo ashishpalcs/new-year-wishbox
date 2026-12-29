@@ -1,0 +1,141 @@
+/* The card editor. The card, Undo and the tabs stay in sight under the site's header while the tools scroll. */
+.editor {
+  scroll-margin-top: 3.5rem;
+  container-type: inline-size;
+}
+.editor-stage {
+  position: sticky;
+  top: 3.5rem;
+  z-index: 5;
+  margin-inline: -1.25rem;
+  padding: 0 1.25rem 0.375rem;
+  background: #240a0d;
+  box-shadow: 0 0.9rem 0.9rem -0.9rem rgb(20 4 6 / 0.8);
+}
+.panel .editor-stage {
+  background: #330e13;
+}
+/* With the keyboard up or a phone on its side there is no room to hold the card in place. */
+@media (max-height: 32rem) {
+  .editor-stage {
+    position: static;
+  }
+}
+.editor-card {
+  width: clamp(9rem, 26svh, 15rem);
+  max-width: 100%;
+  margin-inline: auto;
+}
+/* A tool reached with the Tab key must not hide behind the card. */
+.editor-tools :is(button, input, .editor-warning) {
+  scroll-margin-block: calc(clamp(11.25rem, 32.5svh, 18.75rem) + 10rem) 6.5rem;
+}
+
+/* ---------- Colours and tiles ---------- */
+.editor-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+@container (min-width: 264px) {
+  .editor-swatches {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+.editor-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
+  gap: 0.25rem;
+}
+.editor-fonts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr));
+  gap: 0.25rem;
+}
+@container (min-width: 480px) {
+  .editor-swatches {
+    grid-template-columns: repeat(12, 1fr);
+  }
+}
+
+/* ---------- Drawing and stickers, on top of the card ---------- */
+/* One step on the card is half a hundredth of its width. */
+.editor-pad {
+  isolation: isolate;
+  position: absolute;
+  inset: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.editor-pad[data-busy="true"] {
+  touch-action: none;
+}
+.editor-draw {
+  touch-action: none;
+  cursor: crosshair;
+}
+/* The running line has a layer of its own, so the card below is not painted again and again. */
+.editor-draw svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  will-change: transform;
+}
+.editor-handle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max(44px, var(--size) * 0.5cqw);
+  height: max(44px, var(--size) * 0.5cqw);
+  transform: translate(-50%, -50%) translate(calc(var(--x) * 0.5cqw), calc(var(--y) * 0.5cqw)) rotate(calc(var(--turn) * 1deg));
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+.editor-handle[data-held="true"] {
+  cursor: grabbing;
+  will-change: transform;
+}
+.editor-handle[data-picked="true"] {
+  z-index: 1;
+}
+.editor-frame,
+.editor-frame::after {
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgb(29 7 9 / 0.75);
+  border-radius: 6px;
+}
+.editor-frame {
+  margin: auto;
+  width: calc(var(--size) * 0.5cqw);
+  height: calc(var(--size) * 0.5cqw);
+}
+.editor-frame::after {
+  content: "";
+  inset: -2px;
+  border: 2px dashed #fff4e0;
+}
+.editor-handle:focus-visible .editor-frame::after {
+  border: 3px solid #f6c453;
+}
+.editor-corner {
+  position: absolute;
+  top: calc(50% - 22px + var(--down) * max(var(--size) * 0.25cqw, 31px));
+  left: calc(50% - 22px + var(--right) * max(var(--size) * 0.25cqw, 31px));
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  touch-action: none;
+  cursor: nwse-resize;
+}
+.editor-corner > svg {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #f6c453;
+  box-shadow: 0 0 0 2px #1d0709;
+}

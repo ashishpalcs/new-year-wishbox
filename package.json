@@ -15,7 +15,6 @@
   "dependencies": {
     "canvas-confetti": "^1.9.4",
     "mediabunny": "^1.66.8",
-    "motion": "^15.0.3",
     "next": "16.5.3",
     "postgres": "^4.4.0",
     "react": "19.3.1",

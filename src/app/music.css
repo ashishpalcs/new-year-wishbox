@@ -10,39 +10,148 @@
   height: 100%;
   border-radius: 2px;
   background: currentColor;
-  transform: scaleY(0.25);
+  transform: scaleY(0.4);
   transform-origin: bottom;
-}
-.bars[data-playing="true"] i {
   animation: bars 0.9s ease-in-out infinite alternate;
 }
 .bars i:nth-child(2) {
-  animation-delay: -0.5s !important;
+  transform: scaleY(0.9);
+  animation-delay: -0.5s;
 }
 .bars i:nth-child(3) {
-  animation-delay: -0.2s !important;
+  transform: scaleY(0.6);
+  animation-delay: -0.2s;
 }
 .bars i:nth-child(4) {
-  animation-delay: -0.7s !important;
-}
-/* The title shows for a moment, then makes room. */
-.song-title {
-  overflow: hidden;
-  max-width: 0;
-  margin-right: -0.6rem;
-  white-space: nowrap;
-  font-weight: 600;
-  animation: song-title 6s ease-in-out;
+  transform: scaleY(0.75);
+  animation-delay: -0.7s;
 }
 @keyframes bars {
+  from {
+    transform: scaleY(0.25);
+  }
   to {
     transform: scaleY(1);
   }
 }
-@keyframes song-title {
-  8%,
-  85% {
-    max-width: 9rem;
-    margin-right: 0;
+
+/* The name of the song stands beside the button and moves nothing. Phones show it for a moment, where it fits. */
+.song-title {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  display: none;
+  opacity: 0;
+  translate: 0 -50%;
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #ebcdb8;
+  animation: song-title 6s ease-in-out;
+}
+@media (min-width: 23.5rem) {
+  .song-title {
+    display: block;
   }
+}
+@media (min-width: 40rem) {
+  .song-title {
+    opacity: 1;
+    font-size: 1rem;
+    animation: none;
+  }
+}
+@keyframes song-title {
+  10%,
+  85% {
+    opacity: 1;
+  }
+}
+
+/* ---------- The tune maker ---------- */
+.tune {
+  container-type: inline-size;
+}
+/* Sixteen steps from left to right. A dot sits as high as its note. */
+.tune-steps {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  height: 4.25rem;
+  padding: 0.5rem 0.4rem;
+  border-radius: 1rem;
+  background: #1d0709;
+}
+.tune-steps li {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+/* A quiet line after every four steps. */
+.tune-steps li:nth-child(4n):not(:last-child) {
+  border-right: 1px solid #531a20;
+}
+.tune-steps i {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 1rem;
+  background: #94564a;
+  transition: transform 0.15s;
+}
+.tune-steps [data-kind="note"] i {
+  width: 0.7rem;
+  height: 0.7rem;
+}
+.tune-steps [data-kind="rest"] i {
+  height: 2px;
+  background: #ebcdb8;
+}
+.tune-steps [data-next="true"] i {
+  background: #f6c453;
+}
+.tune-steps [data-on="true"] i {
+  transform: scale(1.5);
+}
+.tune-bells {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  row-gap: 0.5rem;
+}
+.tune-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+@container (min-width: 27rem) {
+  .tune-bells {
+    grid-template-columns: repeat(8, 1fr);
+  }
+  .tune-tools {
+    grid-template-columns: repeat(4, auto);
+  }
+}
+/* Bells hang from one long string. */
+.tune-bell {
+  position: relative;
+  display: flex;
+  min-height: 4.75rem;
+  cursor: pointer;
+  justify-content: center;
+  border-top: 2px solid #94564a;
+  touch-action: manipulation;
+  user-select: none;
+}
+.tune-bell svg {
+  width: 100%;
+  max-width: 4rem;
+  height: 4.5rem;
+  overflow: visible;
+  transform-origin: 50% 0;
+}
+.tune-bell:hover {
+  background: linear-gradient(#531a20, transparent);
+}
+.tune-glow {
+  opacity: 0;
+  transform-origin: 32px 42px;
 }

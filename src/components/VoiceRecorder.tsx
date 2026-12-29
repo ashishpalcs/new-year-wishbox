@@ -95,7 +95,7 @@ function startTake(onStart: () => void, onStop: () => void, onEnd: (voice: Packe
     if (!count || !mic) return onEnd(null, null); // stopped before it began
     onStop();
     await new Promise((done) => setTimeout(done, 40)); // lets the page show it before the phone starts to calculate
-    let voice: Float32Array | null = null;
+    let voice: Packed | null = null;
     let trouble: Trouble = "silent";
     try {
       const sound = new Float32Array(count);
@@ -104,11 +104,12 @@ function startTake(onStart: () => void, onStop: () => void, onEnd: (voice: Packe
         sound.set(part, at);
         at += part.length;
       }
-      voice = tidyVoice(resample(sound, mic.rate, RATE));
+      const clean = tidyVoice(resample(sound, mic.rate, RATE));
+      voice = clean && packVoice(clean);
     } catch {
       trouble = "broken";
     }
-    if (!left) onEnd(voice && packVoice(voice), voice ? null : trouble);
+    if (!left) onEnd(voice, voice ? null : trouble);
   };
   const hidden = () => document.hidden && void finish();
   const hear = (sound: Float32Array) => {

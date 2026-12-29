@@ -135,7 +135,7 @@ export function VoicePlayer({ source, label, className = "" }: { source: string 
     const request = new AbortController();
     const slow = setTimeout(() => request.abort(), 25_000);
     fetch(source, { cache: tries ? "reload" : "force-cache", signal: request.signal })
-      .then(async (r) => new Uint8Array(r.ok ? await r.arrayBuffer() : 0))
+      .then(async (r) => (r.ok ? new Uint8Array(await r.arrayBuffer()) : new Uint8Array(0)))
       .catch(() => new Uint8Array(0))
       .then((bytes) => {
         clearTimeout(slow);

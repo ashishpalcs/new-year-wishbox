@@ -1,38 +1,93 @@
 /* ---------- Fortune cookie ---------- */
 .fortune {
   display: block;
-  cursor: pointer;
+  width: 15rem;
+  max-width: 100%;
   border-radius: 2rem;
-  padding: 0.5rem;
-  filter: drop-shadow(0 12px 12px rgb(0 0 0 / 0.5));
 }
-.fortune:hover svg {
-  animation: gift-wiggle 0.7s ease-in-out;
+.fortune svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
 }
-.cookie-left,
+/* A closed cookie moves a little now and then, to say that it can be tapped. */
+.fortune[data-open="false"] {
+  cursor: pointer;
+}
+.fortune[data-open="false"] .cookie {
+  transform-origin: 80px 104px;
+  animation: cookie-rock 5s 1.5s 6;
+}
+.fortune[data-open="false"]:active .cookie {
+  transform: scale(0.96);
+  animation: none;
+}
+@keyframes cookie-rock {
+  0%,
+  12%,
+  100% {
+    transform: none;
+  }
+  3%,
+  9% {
+    transform: rotate(-4deg);
+  }
+  6% {
+    transform: rotate(4deg);
+  }
+}
+
+.cookie-left {
+  transform-origin: 48px 98px;
+  transform: translate(-10px, 3px) rotate(-15deg);
+}
 .cookie-right {
-  transition: transform 0.6s cubic-bezier(0.3, 1.5, 0.6, 1);
-  transform-origin: 50% 90%;
+  transform-origin: 114px 98px;
+  transform: translate(10px, 4px) rotate(12deg);
 }
-.fortune[data-open="true"] .cookie-left {
-  transform: translateX(-16px) rotate(-13deg);
-}
-.fortune[data-open="true"] .cookie-right {
-  transform: translateX(16px) rotate(13deg);
+/* The slip comes out from behind the two halves. */
+.fortune[data-open="true"] {
+  position: relative;
+  z-index: 1;
 }
 .fortune-slip {
+  position: relative;
+  margin-top: -2.25rem;
   border-radius: 3px;
-  background: #fff6e3;
-  padding: 0.9rem 1.2rem;
+  background: linear-gradient(#e9cfa3, #fff6e3 2.75rem);
+  padding: 3rem 1.25rem 1.1rem;
   color: #5a1606;
-  font-size: 1.25rem;
+  font-size: 1.3rem;
   line-height: 1.35;
-  box-shadow: 0 10px 20px -8px #000;
-  animation: slip 0.6s 0.15s cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
+  text-wrap: balance;
+  box-shadow: 0 14px 22px -12px #000;
+}
+
+/* Only when it is cracked now, not when someone comes back to it. */
+.fortune[data-fresh="true"] .cookie-left,
+.fortune[data-fresh="true"] .cookie-right {
+  animation: cookie-crack 0.55s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+}
+@keyframes cookie-crack {
+  from {
+    transform: none;
+  }
+}
+.fortune[data-fresh="true"] .crumbs path {
+  animation: cookie-crumb 0.5s ease-in backwards;
+}
+@keyframes cookie-crumb {
+  from {
+    transform: translateY(-45px);
+    opacity: 0;
+  }
+}
+.fortune-slip[data-fresh="true"] {
+  animation: slip 0.7s 0.2s cubic-bezier(0.25, 1.2, 0.5, 1) backwards;
 }
 @keyframes slip {
   from {
-    transform: translateY(-4rem) scaleX(0.1);
+    transform: translateY(-5rem) scale(0.25);
     opacity: 0;
   }
 }

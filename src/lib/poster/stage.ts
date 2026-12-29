@@ -1,4 +1,5 @@
-import type { PosterSource, Shape } from "./types";
+import type { Piece } from "./card";
+import type { Mood, PosterSource, Shape } from "./types";
 import type { Ctx } from "./paint";
 import type { Face } from "./words";
 
@@ -41,11 +42,29 @@ export type MoodSet = {
   mirror?: boolean;
   /** Where words may stand, if the ornaments of this mood need more room at the top or the foot. */
   safe?: Partial<Record<Shape, { top: number; bottom: number }>>;
+  /** How wide a heading may be, if the scenery leaves less room than the page. */
+  wide?: number;
   /** The colour of the shadow under the box. */
   shadow: string;
   lettering: (stage: Pick<Stage, "kind" | "shape">) => Lettering;
   behind: (stage: Stage) => Part[];
   before: (stage: Stage) => Part[];
+};
+
+/** A piece in its place on the page. */
+export type Laid = { piece: Piece; x: number; y: number; turn: number };
+/** What a video does with the things in a picture before they come to rest. Only the video brings one along. */
+export type Film = {
+  /** The box shakes and shines. `still` paints it, standing at x on the floor. */
+  shake: (still: (g: Ctx) => void, x: number, floor: number, hero: Area) => Part;
+  /** The closed card opens, and its pieces go to their places. The last piece is the letter. */
+  open: (card: { closed: Piece; blank: Piece; paper: string; pieces: Laid[]; y: number }) => Part[];
+  /** A card that stays closed. The first piece is its cover. */
+  closed: (pieces: Laid[]) => Part[];
+  /** Something that is laid on the card at the end. */
+  drop: (piece: Piece, x: number, y: number, turn: number) => Part;
+  finale: (stage: Stage, mood: Mood) => Part[];
+  sparks: (stage: Stage, mood: Mood) => Part[];
 };
 
 export const touches = (a: Area, b: Area, gap = 0) => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;

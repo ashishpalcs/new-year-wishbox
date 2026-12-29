@@ -334,7 +334,7 @@ export const festive: MoodSet = {
     edge: "#5a0f22",
     call: kind === "card" ? "#fff7e2" : "#ffdf6e",
     text: "#fff4e0",
-    soft: kind === "card" ? "#5a0f1c" : "#ffd9c4",
+    soft: kind === "card" ? "#fff7e2" : "#ffd9c4",
     shadow: null,
   }),
   behind(stage) {

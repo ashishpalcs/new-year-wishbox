@@ -8,6 +8,7 @@ export async function linkPreview(source: PosterSource) {
     const { drawPoster, posterFile } = await import("./poster");
     const canvas = await drawPoster(source, { shape: "link", mood: "midnight", showNames: true, showWish: false, showPhoto: false });
     const bytes = new Uint8Array(await (await posterFile(canvas)).arrayBuffer());
+    canvas.width = canvas.height = 0; // gives the memory back at once
     return bytes.length <= LIMITS.previewBytes ? bytes : null;
   } catch {
     return null;

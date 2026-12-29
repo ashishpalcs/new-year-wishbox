@@ -4,7 +4,8 @@ import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, us
 import "@/app/share.css";
 import { music } from "@/lib/music";
 import { MOOD_KEYS, MOODS, type Mood, type PosterOptions, type PosterSource } from "@/lib/poster/types";
-import { copyText, mainLabel, nextStep, readPhone, savedText, saveFile, shareFile, type Choice, type Phone } from "@/lib/share";
+import type { Video } from "@/lib/poster/video";
+import { copyText, mainLabel, nextStep, readPhone, savedText, saveFile, shareFile, waitText, type Choice, type Phone } from "@/lib/share";
 import { whatsapp } from "@/lib/share-text";
 import { Icon } from "./Icon";
 import { Segments } from "./Segments";
@@ -78,10 +79,10 @@ function usePictures(source: PosterSource, options: PosterOptions, busy: boolean
 
 /** Makes the video of the chosen picture while it is `wanted`. */
 function useClip(source: PosterSource, options: PosterOptions, wanted: boolean, onFail: () => void) {
-  const [clips, setClips] = useState<Record<string, File>>({});
+  const [clips, setClips] = useState<Record<string, Video>>({});
   const [progress, setProgress] = useState({ key: "", percent: 0 });
   const key = keyOf(options);
-  const clip = clips[key] as File | undefined;
+  const clip = clips[key] as Video | undefined;
   const fail = useEffectEvent(onFail);
 
   useEffect(() => {
@@ -109,6 +110,7 @@ export function ShareStudio({ source: given, caption, url, start = "status", onC
   const [source] = useState(given); // A new gift arriving meanwhile must not redraw the picture.
   const card = source.kind === "card" ? source : null;
   const has = { names: !!(card?.to || card?.from), wish: !!card?.message.trim(), photo: !!card?.photo };
+  const silent = card?.card.song === "none";
   const known = useSyncExternalStore(never, () => (phone ??= readPhone()), () => ANY);
 
   const [spot, setSpot] = useState<Spot>(start);
@@ -119,6 +121,7 @@ export function ShareStudio({ source: given, caption, url, start = "status", onC
   const [photo, setPhoto] = useState(false);
   const [video, setVideo] = useState(false);
   const [films, setFilms] = useState<boolean | null>(null);
+  const [sings, setSings] = useState(false);
 
   const [note, setNote] = useState<{ text: string; good?: boolean } | null>(null);
   const [byHand, setByHand] = useState("");
@@ -147,13 +150,17 @@ export function ShareStudio({ source: given, caption, url, start = "status", onC
     if (!drawn || !known.films) return;
     let live = true;
     import("@/lib/poster")
-      .then((poster) => poster.canMakeVideo())
-      .catch(() => false)
-      .then((can) => live && setFilms(can));
+      .then((poster) => Promise.all([poster.canMakeVideo(), poster.canHaveSound()]))
+      .catch(() => [false, false])
+      .then(([can, sound]) => {
+        if (!live) return;
+        setFilms(can);
+        setSings(sound && !silent);
+      });
     return () => {
       live = false;
     };
-  }, [drawn, known.films]);
+  }, [drawn, known.films, silent]);
 
   const able: Phone = { ...known, shares: known.shares && !blocked };
   const choice: Choice = { spot, video };
@@ -218,9 +225,9 @@ export function ShareStudio({ source: given, caption, url, start = "status", onC
           {(card || (known.films && films !== false)) && (
             <div className="mt-2 flex min-h-11 shrink-0 flex-wrap items-center justify-center gap-1.5">
               {films && (
-                <Toggle on={video} name="Video with music" onTap={() => change(() => setVideo(!video))}>
-                  <Icon name="music" className="-ml-0.5 mr-1.5 size-4.5" />
-                  {has.photo ? "Video" : "Video with music"}
+                <Toggle on={video} name={sings ? "Video with music" : "Video"} onTap={() => change(() => setVideo(!video))}>
+                  <Icon name={sings ? "music" : "play"} className="-ml-0.5 mr-1.5 size-4.5" />
+                  <span>Video{sings && !has.photo && <span className="max-[359px]:hidden"> with music</span>}</span>
                 </Toggle>
               )}
               {has.names && (
@@ -264,7 +271,7 @@ export function ShareStudio({ source: given, caption, url, start = "status", onC
                 </button>
               </p>
             ) : (
-              <p className={note?.good ? "font-semibold text-gold" : ""}>{note?.text ?? nextStep(able, choice)}</p>
+              <p className={note?.good ? "font-semibold text-gold" : ""}>{note?.text ?? (byHand ? "Press and hold the link below to copy it." : video && !clip ? waitText(choice) : nextStep(able, choice))}</p>
             )}
           </div>
           {byHand && <input readOnly value={byHand} aria-label="Press and hold this link to copy it" className="field mt-1 shrink-0 py-2 text-base" autoFocus onFocus={(e) => e.target.select()} />}
@@ -285,7 +292,7 @@ export function ShareStudio({ source: given, caption, url, start = "status", onC
                 Save
               </button>
             )}
-            <button type="button" className={quiet} onClick={(e) => void copy(url, e.currentTarget, "Link copied.")}>
+            <button type="button" className={quiet} onClick={(e) => void copy(url, e.currentTarget, "Link copied. Now paste it in WhatsApp.")}>
               <Icon name="link" />
               Copy link
             </button>
@@ -355,7 +362,7 @@ const Sparks = () => (
   </div>
 );
 
-function Clip({ file }: { file: File }) {
+function Clip({ file }: { file: Video }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [loud, setLoud] = useState(false);
@@ -384,20 +391,22 @@ function Clip({ file }: { file: File }) {
       <button type="button" className={`${round} left-1.5`} aria-label={playing ? "Pause" : "Play"} onClick={() => (playing ? ref.current!.pause() : ref.current!.play().catch(() => {}))}>
         <Icon name={playing ? "pause" : "play"} />
       </button>
-      <button
-        type="button"
-        className={`${round} right-1.5`}
-        aria-label={loud ? "Turn sound off" : "Turn sound on"}
-        onClick={() => {
-          ref.current!.muted = loud;
-          setLoud(!loud);
-        }}
-      >
-        <svg viewBox="0 0 24 24" className="icon" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4Z" fill="currentColor" />
-          <path d={loud ? "M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" : "M16 9.500l5 5M21 9.500l-5 5"} />
-        </svg>
-      </button>
+      {file.sound && (
+        <button
+          type="button"
+          className={`${round} right-1.5`}
+          aria-label={loud ? "Turn sound off" : "Turn sound on"}
+          onClick={() => {
+            ref.current!.muted = loud;
+            setLoud(!loud);
+          }}
+        >
+          <svg viewBox="0 0 24 24" className="icon" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4Z" fill="currentColor" />
+            <path d={loud ? "M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" : "M16 9.500l5 5M21 9.500l-5 5"} />
+          </svg>
+        </button>
+      )}
     </>
   );
 }
@@ -413,10 +422,9 @@ function Moods({ value, made, options, onPick }: { value: Mood; made: Record<str
         return (
           <label key={mood} className="relative flex min-h-11 flex-1 cursor-pointer flex-col">
             <input type="radio" name={name} className="peer sr-only" checked={value === mood} onChange={() => onPick(mood)} />
-            <span className="relative min-h-0 flex-1 overflow-hidden rounded-xl ring-gold peer-checked:ring-3 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-gold">
-              <svg viewBox="0 0 64 72" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden="true">
-                {TILE[mood]}
-              </svg>
+            <span className="relative min-h-0 flex-1 overflow-hidden rounded-xl bg-dusk ring-gold peer-checked:ring-3 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-gold">
+              {/* eslint-disable-next-line @next/next/no-img-element -- tiny, and already the right size */}
+              <img src={`/preview/mood-${mood}.webp`} alt="" className="absolute inset-0 size-full object-cover" />
               {/* eslint-disable-next-line @next/next/no-img-element -- drawn on this phone */}
               {picture && <img src={picture.small} alt="" className="share-in absolute inset-0 size-full object-cover" />}
             </span>
@@ -427,54 +435,6 @@ function Moods({ value, made, options, onPick }: { value: Mood; made: Record<str
     </fieldset>
   );
 }
-
-const rays = (n: number) => Array.from({ length: n }, (_, i) => (360 / n) * i);
-/** A first idea of each mood, until its picture has been drawn. */
-const TILE: Record<Mood, React.ReactNode> = {
-  midnight: (
-    <>
-      <path d="M0 0h64v72H0z" fill="#3a0f16" />
-      <path d="M0 40h64v32H0z" fill="#1d0709" />
-      <g stroke="#f6c453" strokeWidth="1.6" strokeLinecap="round">
-        {rays(12).map((a) => (
-          <path key={a} d="M42 18v-9" transform={`rotate(${a} 42 24)`} />
-        ))}
-      </g>
-      <path d="M12 38h14q4 6 0 14H12q-4-8 0-14Z" fill="#ee8424" />
-      <path d="M16 40h6q2 5 0 11h-6q-2-6 0-11Z" fill="#fff0b8" />
-    </>
-  ),
-  golden: (
-    <>
-      <path d="M0 0h64v72H0z" fill="#d99a2b" />
-      <path d="M0 0h64L0 72Z" fill="#f6c453" />
-      <path d="M22 0h14L0 40V24Z" fill="#fff0b8" opacity=".8" />
-      <path d="M64 30v16L38 72H24Z" fill="#8a4d08" opacity=".35" />
-      <path d="m32 22 4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1Z" fill="#7a430a" />
-    </>
-  ),
-  festive: (
-    <>
-      <path d="M0 0h64v72H0z" fill="#e8681a" />
-      {[8, 20, 32, 44, 56].map((x, i) => (
-        <circle key={x} cx={x} cy={[8, 13, 15, 13, 8][i]} r="7" fill={i % 2 ? "#c93a12" : "#ffd84a"} />
-      ))}
-      <path d="M32 26 46 40 32 58 18 40Z" fill="#fff4e0" />
-      <path d="M32 26v32M18 40h28" stroke="#d8402f" strokeWidth="2" />
-      <path d="M32 58q6 4 2 10" stroke="#fff4e0" strokeWidth="2" fill="none" strokeLinecap="round" />
-    </>
-  ),
-  pearl: (
-    <>
-      <path d="M0 0h64v72H0z" fill="#fff6e6" />
-      <rect x="7" y="7" width="50" height="58" rx="4" fill="none" stroke="#c08a35" strokeWidth="1.8" />
-      {rays(8).map((a) => (
-        <ellipse key={a} cx="32" cy="28" rx="3.4" ry="7" fill="#e2a336" transform={`rotate(${a} 32 36)`} />
-      ))}
-      <circle cx="32" cy="36" r="3.600" fill="#a86510" />
-    </>
-  ),
-};
 
 function Toggle({ on, name, onTap, children }: { on: boolean; name: string; onTap: () => void; children: React.ReactNode }) {
   return (

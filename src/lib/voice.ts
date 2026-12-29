@@ -171,7 +171,7 @@ export function tidyVoice(input: Float32Array): Float32Array<ArrayBuffer> | null
   for (let i = 1; i < input.length; i++) sound[i] = (input[i] || 0) - (input[i - 1] || 0) + 0.97 * sound[i - 1];
 
   const levels = Array.from({ length: Math.floor(sound.length / FRAME) }, (_, f) => rms(sound, f * FRAME, (f + 1) * FRAME));
-  const sorted = levels.toSorted((a, b) => b - a);
+  const sorted = [...levels].sort((a, b) => b - a);
   const loud = sorted.slice(0, 15).reduce((sum, l) => sum + l, 0) / 15;
   const quiet = sorted[Math.floor(sorted.length * 0.9)] ?? 0;
   // A steady hum has no syllables: its loud parts are hardly louder than its quiet ones.

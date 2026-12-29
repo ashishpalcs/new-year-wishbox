@@ -41,6 +41,8 @@ export function nextStep({ shares, apple, inApp }: Phone, { spot, video }: Choic
   const steps = `Choose WhatsApp, then ${spot === "chat" ? "the person" : apple ? "My Status" : "My status"}.`;
   return apple ? `${steps} The link is copied, ready to paste.` : steps;
 }
+/** While a video is being made. */
+export const waitText = ({ spot }: Choice) => `Please keep this open for a moment. Then ${later(spot)}`;
 export function savedText({ inApp }: Phone, { spot, video }: Choice) {
   return inApp ? `If it was not saved, press and hold the ${thing(video)}.` : `Saved. Now ${later(spot)}`;
 }

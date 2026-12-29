@@ -32,7 +32,7 @@ export type Song = {
 export const SONGS: Song[] = [
   {
     key: "auld", title: "Auld Lang Syne", beats: 4, tempo: 96, pickup: "G4:1", leads: ["bell", "flute", "santoor", "harp"],
-    arp: "01234321", bass: "r...f...", drums: ["..m...m."], enter: 8, bed: "strings",
+    arp: "01234321", bass: "r...f...", drums: ["..m...m."], enter: 8, bed: "strings", gain: 1.13,
     bars: [
       "C C5:1.5 C5:.5 C5:1 E5:1", "G D5:1.5 C5:.5 D5:1 E5:1", "C C5:1.5 C5:.5 E5:1 G5:1", "F A5:3 A5:1",
       "C G5:1.5 E5:.5 E5:1 C5:1", "Dm,G D5:1.5 C5:.5 D5:1 E5:1", "F,G C5:1.5 A4:.5 A4:1 G4:1", "C C5:3 A5:1",
@@ -50,7 +50,7 @@ export const SONGS: Song[] = [
   },
   {
     key: "diya", title: "Diya Glow", beats: 4, tempo: 98, leads: ["santoor", "flute", "box"],
-    arp: "0.2.3.2.", bass: "r.....f.", drums: ["Dgnrnrdn"], enter: 4, bed: "tanpura",
+    arp: "0.2.3.2.", bass: "r.....f.", drums: ["Dgnrnrdn"], enter: 4, bed: "tanpura", gain: 1.13,
     bars: [
       "C C5:1 D5:1 E5:1 G5:1", "Am A5:1.5 G5:.5 E5:2", "C,F G5:1 A5:1 C6:1 A5:1", "C G5:3 E5:1", "G D5:1 E5:1 G5:1 E5:1", "Am D5:1.5 C5:.5 A4:2", "F,G C5:1 D5:1 E5:1 D5:1", "C C5:4",
       "C E5:.5 G5:.5 A5:1 C6:2", "Am D6:.5 C6:.5 A5:1 G5:2", "C E5:.5 G5:.5 A5:1 G5:1 E5:1", "G D5:3 E5:1", "C G5:1 E5:1 D5:1 C5:1", "Am A4:1 C5:1 E5:2", "G D5:1 E5:.5 D5:.5 G4:2", "C C5:4",
@@ -58,7 +58,7 @@ export const SONGS: Song[] = [
   },
   {
     key: "sky", title: "Golden Sky", beats: 4, tempo: 116, leads: ["harp", "marimba", "bell"],
-    arp: "03230323", bass: "r..rr.r.", drums: ["K..KK...", "..C...C.", "sSsSsSsS"], enter: 4, bed: "strings",
+    arp: "03230323", bass: "r..rr.r.", drums: ["K..KK...", "..C...C.", "sSsSsSsS"], enter: 4, bed: "strings", gain: 0.94,
     bars: [
       "F A5:1 C6:1 A5:1 F5:1", "G G5:1.5 A5:.5 B5:1 D6:1", "Em B5:1 G5:1 E5:2", "Am C6:1 B5:1 A5:2", "F F5:1 A5:1 C6:1 A5:1", "G B5:1 A5:1 G5:1 D5:1", "C E5:1 G5:1 C6:2", "C C6:4",
       "Am E5:.5 A5:.5 C6:1 B5:.5 A5:.5 E5:1", "F F5:.5 A5:.5 C6:1 A5:2", "C G5:.5 C6:.5 E6:1 D6:.5 C6:.5 G5:1", "G B5:1 D6:1 B5:2", "F C6:1 A5:1 F5:1 A5:1", "G B5:1 G5:1 D5:1 G5:1", "C E5:1 D5:1 C5:2", "C C5:4",
@@ -66,7 +66,7 @@ export const SONGS: Song[] = [
   },
   {
     key: "sunrise", title: "First Sunrise", beats: 3, tempo: 96, leads: ["flute", "harp", "box"],
-    arp: "012321", bass: "r.....", drums: ["..s.s."], enter: 8, bed: "strings",
+    arp: "012321", bass: "r.....", drums: ["..s.s."], enter: 8, bed: "strings", gain: 1.1,
     bars: [
       "C G4:1 C5:1 E5:1", "Am E5:2 C5:1", "F F5:1 A5:1 F5:1", "G D5:3", "C E5:1 G5:1 E5:1", "Am C5:2 A4:1", "G B4:1 D5:1 G5:1", "C C5:3",
       "F A5:2 F5:1", "C G5:2 E5:1", "Am E5:1 A5:1 C6:1", "G B5:3", "F C6:1 A5:1 F5:1", "C G5:1 E5:1 C5:1", "G D5:1 B4:1 D5:1", "C C5:3",
@@ -74,7 +74,7 @@ export const SONGS: Song[] = [
   },
   {
     key: "parade", title: "Street Parade", beats: 4, tempo: 138, leads: ["marimba", "bell", "santoor"],
-    arp: "..x...x.", bass: "r...f...", drums: ["K...K...", "..X...X. ..X...X. ..X...X. ..X.xxXx", "m.m.m.m."], bed: "none",
+    arp: "..x...x.", bass: "r...f...", drums: ["K...K...", "..X...X. ..X...X. ..X...X. ..X.xxXx", "m.m.m.m."], bed: "none", gain: 0.82,
     bars: [
       "C C5:.5 C5:.5 E5:.5 G5:.5 A5:1 G5:1", "F F5:.5 A5:.5 C6:1 A5:.5 F5:.5 A5:1", "C G5:.5 E5:.5 G5:.5 E5:.5 C5:1 E5:1", "G D5:.5 E5:.5 D5:.5 B4:.5 G4:2",
       "C C5:.5 C5:.5 E5:.5 G5:.5 A5:1 G5:1", "F F5:.5 A5:.5 C6:1 D6:.5 C6:.5 A5:1", "G B5:.5 B5:.5 A5:.5 G5:.5 F5:.5 E5:.5 D5:1", "C C5:1 G5:1 C5:2",
@@ -84,7 +84,7 @@ export const SONGS: Song[] = [
   },
   {
     key: "joy", title: "Ode to Joy", beats: 4, tempo: 116, leads: ["bell", "flute", "santoor"],
-    arp: "0.2.3.2.", bass: "r...f...", drums: ["K...K...", "..C...C."], enter: 8, bed: "strings",
+    arp: "0.2.3.2.", bass: "r...f...", drums: ["K...K...", "..C...C."], enter: 8, bed: "strings", gain: 1.05,
     bars: [
       "C E5:1 E5:1 F5:1 G5:1", "C,G G5:1 F5:1 E5:1 D5:1", "C C5:1 C5:1 D5:1 E5:1", "C,G E5:1.5 D5:.5 D5:2",
       "C E5:1 E5:1 F5:1 G5:1", "C,G G5:1 F5:1 E5:1 D5:1", "Am C5:1 C5:1 D5:1 E5:1", "G,C D5:1.5 C5:.5 C5:2",
@@ -95,7 +95,7 @@ export const SONGS: Song[] = [
   {
     // Six quick beats to a bar, for dancing with sticks.
     key: "mela", title: "Mela Dance", beats: 6, tempo: 324, leads: ["santoor", "flute", "marimba"],
-    arp: "..x..x", bass: "r..f..", drums: ["D.rg.n n.rg.n", "T..t.. T..t.t", "..m..m"], bed: "none",
+    arp: "..x..x", bass: "r..f..", drums: ["D.rg.n n.rg.n", "T..t.. T..t.t", "..m..m"], bed: "none", gain: 0.85,
     bars: [
       "C G5:1 G5:1 A5:1 G5:2 E5:1", "G F5:2 E5:1 D5:3", "Am E5:1 E5:1 F5:1 E5:2 C5:1", "G D5:3 G4:2 B4:1",
       "C G5:1 G5:1 A5:1 G5:2 E5:1", "F A5:2 C6:1 A5:3", "F,G A5:1 G5:1 F5:1 G5:1 F5:1 D5:1", "C C5:3 C5:2 G5:1",
@@ -105,7 +105,7 @@ export const SONGS: Song[] = [
   },
   {
     key: "chandni", title: "Chandni Night", beats: 4, tempo: 76, leads: ["flute", "santoor", "box"],
-    arp: "0.2.3.2.", bass: "r.....f.", drums: ["D...n.r. ..d.n..."], enter: 8, bed: "tanpura",
+    arp: "0.2.3.2.", bass: "r.....f.", drums: ["D...n.r. ..d.n..."], enter: 8, bed: "tanpura", gain: 1.2,
     bars: [
       "C G4:1 C5:1 D5:.5 E5:1.5", "Am D5:.5 C5:.5 A4:1 C5:2", "F C5:.5 D5:.5 F5:1 A5:2", "G G5:3 E5:.5 D5:.5",
       "C E5:1 G5:1 A5:.5 G5:1.5", "Am E5:.5 D5:.5 C5:1 E5:2", "Dm,G D5:1 F5:1 E5:.5 D5:1.5", "C C5:4",
@@ -183,7 +183,7 @@ function ownSong(key: string): Song {
   const home = Number(steps.match(/\d(?=\.*$)/)![0]) > 2 ? "C6:4" : "C5:4";
   return {
     key, title: "Handmade Tune", beats: 4, tempo: 104, leads: ["box"],
-    arp: "0.2.3.2.", bass: "r...r...", drums: ["..s...s."], enter: 2, bed: "strings",
+    arp: "0.2.3.2.", bass: "r...r...", drums: ["..s...s."], enter: 2, bed: "strings", gain: 0.93,
     bars: [...line(steps, ["C", "Am", "F", "G"]), ...line(decorate(steps), ["Am", "F", "C", "G"]), `C ${home}`],
   };
 }
@@ -226,12 +226,13 @@ export function arrange(song: Song, lead: Voice, index: number, pass: number): N
       play(lead, n.midi, at, n.beats, 0.72 + strong + phrase + (n.midi - 76) / 120);
       const under = ladder(chordAt(at), 55).filter((t) => t <= n.midi - 3);
       if (full && n.beats * 4 >= beats) play("second", under.at(-1)!, at, n.beats, 0.36);
-      // A long note leaves room for a small answer.
-      if (n.beats * 2 >= beats) {
-        const run = ladder(chordAt(at + n.beats / 2), 67).slice(0, 5);
+      // On a santoor a long note is rolled. Elsewhere it leaves room for a small answer.
+      if (lead === "santoor" && n.beats * 60 >= song.tempo) play("roll", n.midi, at + 0.5, n.beats - 0.5, 0.5);
+      else if (n.beats * 2 >= beats) {
         const gap = beats === 6 ? 1 : 0.5;
-        const from = at + (n.beats * 2 > beats ? beats / 4 : gap);
-        run.forEach((t, i) => from + i * gap < at + n.beats - 0.01 && play("answer", t, from + i * gap, 1, 0.2 + 0.05 * Math.min(i, 3)));
+        const from = at + (n.beats >= 3 ? 1 : gap);
+        const run = ladder(chordAt(from), 55).filter((t) => t > n.midi - 8 && t < 90);
+        run.forEach((t, i) => from + i * gap < at + n.beats - 0.01 && play("answer", t, from + i * gap, 1.5, 0.2 + 0.05 * Math.min(i, 3)));
       }
     }
     at += n.beats;
@@ -244,9 +245,10 @@ export function arrange(song: Song, lead: Voice, index: number, pass: number): N
   };
   each(song.arp, (letter, at) => {
     const steps = ladder(chordAt(at), 57);
-    const loud = at === 0 ? 0.42 : 0.34;
+    const part = beats / chords.length;
+    // Strings are damped when the chord changes, so that chords do not blur.
     if (letter === "x") for (const t of steps.slice(1, 4)) play("chord", t, at, beats === 6 ? 0.8 : 0.5, 0.3);
-    else play("arp", steps[Number(letter)], at, 1.5, loud);
+    else play("arp", steps[Number(letter)], at, part - (at % part), at ? 0.34 : 0.42);
   });
   each(song.bass, (letter, at) => {
     const [root, , fifth] = chordAt(at);

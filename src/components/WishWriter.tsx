@@ -116,7 +116,7 @@ export function WishWriter({ draft, change, reader, asks, year, canHide, onPrevi
         {asks && <p className="mb-3 break-words text-mist">{reader} asks: “{asks}”</p>}
         <label className="block">
           <span className="mb-1.5 block font-semibold">Your wish</span>
-          <textarea ref={text} className={`field ${FONT_CLASS[card.font]}`} rows={4} value={message} onChange={(e) => change({ message: e.target.value })} maxLength={LIMITS.message} required={!draft.voice} />
+          <textarea ref={text} aria-label="Your wish" className={`field ${FONT_CLASS[card.font]}`} rows={4} value={message} onChange={(e) => change({ message: e.target.value })} maxLength={LIMITS.message} required={!draft.voice} />
         </label>
         <div className="flex items-center justify-between">
           <button type="button" className="link min-h-11 pr-3" aria-expanded={helping} onClick={() => setHelping(!helping)}>
