@@ -159,7 +159,7 @@ test("a gift survives a lost signal and a reload, and arrives once", async ({ pa
   await expect(friend.getByLabel("Your wish", { exact: true })).toHaveValue("still here");
   await friendContext.setOffline(true);
   await button(friend, "Seal and send").click();
-  await expect(friend.getByText(/Your gift is safe on this phone/)).toBeVisible();
+  await expect(friend.getByText(/Your card is safe on this phone/)).toBeVisible();
   await friendContext.setOffline(false);
   await friend.reload();
   await expect(friend.getByText("We kept your card.")).toBeVisible();
@@ -192,6 +192,44 @@ test("a gift survives a lost signal and a reload, and arrives once", async ({ pa
   await button(friend, "Yes, take it out of the box").click();
   await expect(friend.getByText(/No gifts yet/)).toBeVisible();
   expect(await count()).toBe(0);
+});
+
+test("a drawn card arrives with its photo and voice", async ({ page, browser }, info) => {
+  test.setTimeout(75_000);
+  const { slug, path } = await createBox(page, "Nani");
+  const friend = watch(await (await browser.newContext({ permissions: ["microphone"] })).newPage());
+  await friend.goto(path);
+  await button(friend, "Star").or(button(friend, "Lantern")).first().click();
+  await button(friend, "Make it mine").click();
+  await button(friend, "Draw").click();
+  const paper = (await friend.getByRole("img", { name: /Draw on it/ }).boundingBox())!;
+  await friend.mouse.move(paper.x + 30, paper.y + 60);
+  await friend.mouse.down();
+  await friend.mouse.move(paper.x + 90, paper.y + 110, { steps: 8 });
+  await friend.mouse.up();
+  await button(friend, "Next: your wish").click();
+  await friend.getByLabel("Your wish", { exact: true }).fill("Look what I drew");
+  await friend.getByLabel("Your name").fill("Chintu");
+  const png = await friend.screenshot();
+  await friend.locator("input[type=file]").setInputFiles({ name: "us.png", mimeType: "image/png", buffer: png });
+  await expect(button(friend, /Your photo/)).toBeVisible();
+  await button(friend, "Say it in your voice").click();
+  await friend.waitForTimeout(3000);
+  await button(friend, "Stop recording").click();
+  await expect(button(friend, "Record again")).toBeVisible();
+  await button(friend, "Seal and send").click();
+  await expect(friend.getByText(/Your gift is in/)).toBeVisible();
+
+  const [{ card }] = await sql`select card from gifts g join boxes b on b.id = g.box_id where b.slug = ${slug}`;
+  expect(card.custom.strokes.length).toBe(1);
+  await openBox(slug);
+  await page.goto("/my-box");
+  await button(page, "Open the first gift").click();
+  await expect(page.getByTestId("message")).toHaveText("Look what I drew");
+  await expect(button(page, "Photo from Chintu. Show it large")).toBeVisible();
+  await button(page, /^Play: Voice wish from Chintu, \d+ seconds?$/).click();
+  await expect(button(page, /^Pause: Voice wish/)).toBeVisible();
+  await page.screenshot({ path: info.outputPath("extras.png") });
 });
 
 test("a card of its own travels by its link", async ({ page, browser }, info) => {
