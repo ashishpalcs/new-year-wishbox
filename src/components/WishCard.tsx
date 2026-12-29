@@ -142,13 +142,13 @@ export function CardCover({ card, className = "" }: { card: Card; className?: st
 }
 
 /** A folded card. The cover swings open to show the wish. */
-export function WishCard({ card, open, message, from, className = "" }: { card: Card; open: boolean; message: string; from: string; className?: string }) {
+export function WishCard({ card, open, message, from, preview, className = "" }: { card: Card; open: boolean; message: string; from: string; preview?: boolean; className?: string }) {
   const c = CARDS[card.design];
   return (
     <div className={`wish-card ${className}`} data-open={open}>
       <div className="wish-card-body">
         <div className="card-paper absolute inset-0 flex flex-col p-[8cqw] text-left" style={{ background: c.paper, color: c.text }} aria-hidden={!open}>
-          <p data-testid="message" tabIndex={open ? 0 : -1} className={`${FONT_CLASS[card.font]} min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap text-lg leading-snug [overflow-wrap:anywhere]`}>
+          <p data-testid={preview ? undefined : "message"} tabIndex={preview ? undefined : open ? 0 : -1} className={`${FONT_CLASS[card.font]} min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap text-lg leading-snug [overflow-wrap:anywhere]`}>
             {message}
           </p>
           <div className="mt-3 flex items-end justify-between gap-3 border-t border-current/25 pt-3">

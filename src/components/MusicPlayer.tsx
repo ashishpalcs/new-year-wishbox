@@ -29,16 +29,21 @@ export function MusicPlayer() {
   return (
     <div data-music className="fixed bottom-3 right-3 z-30 flex items-center rounded-full border border-gold/60 bg-night/90 text-gold shadow-lg shadow-night">
       <button type="button" className="flex min-h-12 min-w-12 cursor-pointer items-center justify-center gap-2.5 rounded-full px-3.5" onClick={music.toggle} aria-label={playing ? "Turn music off" : "Turn music on"}>
-        <span className="bars" data-playing={playing} aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
-        </span>
         {playing ? (
-          <span key={title} className="song-title">{title}</span>
+          <>
+            <span className="bars" data-playing aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+            <span key={title} className="song-title">{title}</span>
+          </>
         ) : (
-          <span className="font-semibold">{muted ? "Music off" : "Play music"}</span>
+          <svg viewBox="0 0 24 24" className={`w-5 ${muted ? "opacity-60" : ""}`} fill="currentColor" aria-hidden="true">
+            <path d="M9 5 20 3v13a3.2 3.2 0 1 1-2-3V7.5l-7 1.3V18a3.2 3.2 0 1 1-2-3Z" />
+            {muted && <path d="M3 3l18 18" stroke="currentColor" strokeWidth="2" />}
+          </svg>
         )}
       </button>
       {playing && (

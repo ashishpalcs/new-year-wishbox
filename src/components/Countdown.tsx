@@ -27,13 +27,13 @@ export function Countdown({ to, onDone }: { to: number; onDone?: () => void }) {
     ["seconds", left && left % 60],
   ];
   return (
-    <div role="timer" className="flex justify-center gap-2.5 text-center sm:gap-4">
+    <div role="timer" className="flex justify-center gap-6 text-center sm:gap-10">
       {units.map(([label, n]) => (
-        <div key={label} className="w-19 sm:w-24">
-          <div className="tile pb-2 pt-4 text-4xl font-semibold leading-none tabular-nums sm:text-5xl">
-            <span key={n}>{n ?? "–"}</span>
+        <div key={label} className="min-w-14">
+          <div className="text-5xl font-semibold leading-none tabular-nums sm:text-6xl">
+            <span key={n} className="tick">{n ?? "–"}</span>
           </div>
-          <div className="mt-2 text-mist">{label}</div>
+          <div className="mt-1 text-mist">{label}</div>
         </div>
       ))}
     </div>

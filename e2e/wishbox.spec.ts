@@ -31,10 +31,12 @@ async function createBox(page: Page, name: string) {
 async function leaveGift(page: Page, path: string, gift: string, message: string, name?: string) {
   await page.goto(path);
   await page.getByText(gift, { exact: true }).click();
-  await page.getByText("Marigold", { exact: true }).click();
-  await page.getByLabel("Diya").check({ force: true });
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByTitle("Marigold").click();
+  await page.getByTitle("Diya").click();
   await page.getByText("Fancy", { exact: true }).click();
   await page.getByLabel("Words on the cover").fill("sealed-title");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByLabel("Message inside").fill(message);
   if (name) await page.getByLabel("Your name").fill(name);
   else await page.getByLabel("Send anonymously").check();

@@ -49,7 +49,7 @@ export function MyBox(p: {
   return (
     <>
       {p.unlocked && <Fireworks show year={p.year} />}
-      <div className="mb-5 text-center">
+      <div className="mb-8 pt-4 text-center">
         <h1 className="break-words text-5xl">{p.unlocked ? `Happy New Year, ${p.name}!` : `${p.name}’s wish box`}</h1>
         <p className="mt-3 text-lg text-mist">
           {p.unlocked ? "Tap a gift to open its card." : `Cards and names stay sealed until midnight on 1\u00a0January\u00a0${p.year}.`}

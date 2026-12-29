@@ -225,5 +225,5 @@ export function Fireworks({ show, year }: { show?: boolean; year?: number }) {
     };
   }, [show, year]);
 
-  return <canvas ref={ref} aria-hidden="true" className={`pointer-events-none ${show ? "fixed inset-0 z-40 h-dvh w-screen" : "absolute inset-x-0 top-0 -z-10 h-80 w-full"}`} />;
+  return <canvas ref={ref} aria-hidden="true" className={`pointer-events-none ${show ? "fixed inset-0 z-40 h-dvh w-screen" : "absolute inset-x-0 -top-40 -z-10 h-120 w-full"}`} />;
 }

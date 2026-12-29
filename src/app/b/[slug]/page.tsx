@@ -44,7 +44,7 @@ async function Box({ params }: Props) {
   const gifts = await publicGifts(box.id);
   return (
     <>
-      <div className="mb-5 text-center">
+      <div className="pt-4 text-center">
         <h1 className="break-words text-5xl">{box.ownerName}&rsquo;s wish box</h1>
         {box.greeting && <p className="mx-auto mt-3 max-w-lg break-words text-lg">{box.greeting}</p>}
       </div>
@@ -56,8 +56,7 @@ async function Box({ params }: Props) {
             </span>
           ))}
         </div>
-        {gifts.total === 0 && <p className="text-center">Yours could be the first.</p>}
-      </Scene>
+              </Scene>
       <div className="mx-auto max-w-lg">
         <div className="my-7">
           {box.unlocked ? (

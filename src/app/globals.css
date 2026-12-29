@@ -20,11 +20,10 @@ html {
   -webkit-tap-highlight-color: rgb(246 196 83 / 0.25);
 }
 body {
+  overflow-x: clip;
   color: var(--color-cream);
   font-family: var(--font-hind), system-ui, sans-serif;
-  background:
-    radial-gradient(60rem 34rem at 50% -8rem, #7a2420 0%, transparent 70%),
-    linear-gradient(#260a0d, #3a1014 50rem, #1d0709 100rem);
+  background: linear-gradient(#1d0709, #2a0b0f 60rem, #1d0709);
 }
 h1,
 h2 {
@@ -49,8 +48,7 @@ input:autofill {
 @layer components {
   .btn {
     @apply relative inline-flex min-h-13 cursor-pointer items-center justify-center overflow-hidden rounded-full px-7 py-2.5 text-center text-lg font-semibold text-night transition disabled:cursor-default disabled:opacity-60;
-    background: linear-gradient(#ffe39a, #f3b93f 55%, #d8922a);
-    box-shadow: inset 0 1px 0 #fff6d8, 0 8px 24px -8px rgb(243 160 63 / 0.6);
+    background: #f6c453;
   }
   .btn:hover:enabled,
   a.btn:hover {
@@ -69,33 +67,31 @@ input:autofill {
     @apply w-full rounded-xl border border-line bg-night px-4 py-3 text-lg text-cream placeholder:text-mist/70;
   }
   .panel {
-    @apply rounded-3xl border border-line/50 bg-panel p-5 sm:p-7;
-    box-shadow: inset 0 1px 0 rgb(255 220 170 / 0.12), 0 24px 50px -24px #000;
+    @apply rounded-3xl bg-panel p-6 sm:p-8;
   }
   .choice {
-    @apply flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-transparent transition-colors hover:bg-dusk has-checked:border-gold has-checked:bg-dusk has-focus-visible:outline-3 has-focus-visible:outline-gold;
+    @apply relative flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-transparent transition-colors hover:bg-dusk has-checked:border-gold has-checked:bg-dusk has-focus-visible:outline-3 has-focus-visible:outline-gold;
   }
   .gift-count {
-    @apply rounded-full border border-gold/70 bg-night/80 px-5 py-1.5 text-lg font-semibold text-gold;
-    box-shadow: 0 0 26px rgb(246 196 83 / 0.25);
+    @apply font-display text-3xl text-gold;
   }
 }
 
 /* ---------- Scene ---------- */
 .scene {
-  background: radial-gradient(30rem 16rem at 50% 20rem, #b3472a 0%, transparent 75%), linear-gradient(#1f070b, #5a1a1d 20rem);
+  background: radial-gradient(34rem 17rem at 50% 17rem, #8f3020, transparent 72%);
+}
+.scene-city {
+  mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
 }
 .scene-floor {
   background:
-    radial-gradient(20rem 9rem at 50% 1rem, rgb(255 190 90 / 0.42), transparent),
-    linear-gradient(#5b2015, #2a0c0c 14rem, #1d0709);
-  border-top: 2px solid #a45a35;
+    radial-gradient(17rem 7rem at 50% 1.5rem, rgb(255 180 80 / 0.4), transparent),
+    linear-gradient(#1a0608, transparent);
+  mask-image: linear-gradient(#000 35%, transparent);
 }
 .twinkle {
   animation: twinkle 3s ease-in-out infinite alternate;
-}
-.bulb {
-  animation: twinkle 1.8s ease-in-out infinite alternate;
 }
 .ember {
   position: absolute;
@@ -161,7 +157,6 @@ input:autofill {
   background:
     linear-gradient(90deg, transparent 41%, #0005 41%, var(--ribbon) 43%, #fff6dc 48%, var(--ribbon) 53%, #0003 58%, transparent 59.5%),
     linear-gradient(115deg, #ffffff40, transparent 32%, #ffffff14 50%, transparent 62%, #0003),
-    radial-gradient(circle, #ffe2a088 0.5cqw, transparent 0.7cqw) 0 0 / 5.8cqw 5.8cqw,
     linear-gradient(var(--box), var(--dark));
 }
 .wb-front {
@@ -225,7 +220,6 @@ input:autofill {
     linear-gradient(90deg, transparent 41%, #0004 41%, var(--ribbon) 43%, #fff6dc 49%, var(--ribbon) 54%, #0003 58%, transparent 59.5%),
     linear-gradient(transparent 41%, #0004 41%, var(--ribbon) 43%, #fff6dc 49%, var(--ribbon) 54%, #0003 58%, transparent 59.5%),
     radial-gradient(circle at 30% 70%, #ffffff66, transparent 55%),
-    radial-gradient(circle, #ffe2a088 0.5cqw, transparent 0.7cqw) 0 0 / 5.8cqw 5.8cqw,
     var(--box);
 }
 .wb-under {
@@ -528,19 +522,13 @@ input:autofill {
 }
 
 /* ---------- Countdown ---------- */
-.tile {
-  @apply rounded-2xl border border-gold/40;
-  background: linear-gradient(#5c1d1f 49.5%, #1d0709 49.5%, #1d0709 50.5%, #471518 50.5%);
-  box-shadow: inset 0 1px 0 rgb(255 220 170 / 0.25), 0 12px 22px -12px #000;
-  perspective: 300px;
-}
-.tile > span {
+.tick {
   display: block;
-  animation: tile 0.4s ease-out;
+  animation: tile 0.35s ease-out;
 }
 @keyframes tile {
   from {
-    transform: rotateX(-80deg);
+    transform: translateY(-0.4em);
     opacity: 0;
   }
 }
@@ -643,6 +631,17 @@ input:autofill {
 @keyframes slip {
   from {
     transform: translateY(-4rem) scaleX(0.1);
+    opacity: 0;
+  }
+}
+
+/* ---------- Gift form steps ---------- */
+.step {
+  animation: step 0.4s ease-out;
+}
+@keyframes step {
+  from {
+    transform: translateX(1.5rem);
     opacity: 0;
   }
 }
