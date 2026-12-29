@@ -16,7 +16,7 @@ import { Stage } from "@/components/Stage";
 import { WishWriter } from "@/components/WishWriter";
 import { REACTION_ART } from "@/components/art/reactions";
 import { depth, enter, inPreview, useDraft } from "@/lib/draft";
-import { useEarlyTap } from "@/lib/early";
+import { useEarlyTap, useSettled } from "@/lib/early";
 import { DEFAULT_TITLE, GIFT_KEYS, GIFTS, LIMITS, REACTIONS, type Card, type GiftType, type Look, type Reaction } from "@/lib/options";
 import { keepSent, newId, sentTo, useMine, type Sent } from "@/lib/phone";
 import { whatsapp } from "@/lib/share-text";
@@ -95,8 +95,13 @@ export function FriendBox(box: Visit) {
     enter(step, step, true);
     setShowing(true);
   };
-  const closePreview = () => (inPreview() ? history.back() : setShowing(false));
+  const closePreview = () => {
+    if (!showing) return;
+    setShowing(false);
+    if (inPreview()) history.back();
+  };
 
+  const settled = useSettled(`${step} ${showing}`);
   const send = () =>
     start(async () => {
       setError("");
@@ -106,7 +111,13 @@ export function FriendBox(box: Visit) {
         const id = sentTo(slug).some((g) => g.id === draft.id) ? newId() : draft.id;
         if (id !== draft.id) change({ id });
         const r = await sendGift({ id, slug, type, card, message, promise, photo, voice, name, anonymous });
-        if (!r.ok) return setError(r.error);
+        if (!r.ok) {
+          if ("opened" in r) {
+            keepSent(slug, [...sentTo(slug), { id }]); // the first version did arrive
+            change({ id: newId() });
+          }
+          return setError(r.error);
+        }
         keepSent(slug, [...sentTo(slug), { id }]);
         moved.current = done.current = true;
         setFailures(0);
@@ -189,7 +200,7 @@ export function FriendBox(box: Visit) {
             onSubmit={(e) => {
               e.preventDefault();
               if (step === 1) go(2);
-              else if (step === 2) send();
+              else if (step === 2 && settled()) send();
             }}
           >
             {restored && !welcomed && (
@@ -291,7 +302,7 @@ function SentScreen({ id, card, extras, slug, owner, open, hasBox, heading, onLa
   }, [onLanded]);
   return (
     <div className="panel text-center">
-      <Envelope card={card} to={owner} state="sealing" onDone={land} className="mx-auto w-60" />
+      <Envelope card={card} to={owner} state="sealing" onDone={land} className="mx-auto w-56" />
       <h2 ref={heading} tabIndex={-1} className="mt-5 scroll-mt-20 break-words text-3xl outline-none">
         Your gift is in {owner}&rsquo;s box
       </h2>

@@ -14,7 +14,8 @@ const line = (max: number, tooLong: string) =>
   text(max, tooLong).transform((s) => s.replace(/\s+/g, " "));
 
 const name = line(LIMITS.name, `Keep the name under ${LIMITS.name} characters.`);
-const slug = z.string().max(20);
+export const slug = z.string().regex(/^[0-9a-z]{1,20}$/, "This link is not complete.");
+export const isSlug = (s: string) => slug.safeParse(s).success;
 
 export const boxSchema = z.object({
   name: name.refine(Boolean, "Add your name so friends know whose box it is."),
@@ -62,7 +63,7 @@ const picture = (max: number, side: number, wrong: string) =>
 
 /** What a friend writes, in a gift or on a card of its own. */
 const wish = {
-  id: z.uuid(),
+  id: z.uuid("This page is older than the site. Copy your wish, reload the page, and send it again."),
   card: cardSchema,
   message: text(LIMITS.message, `Keep your wish under ${LIMITS.message} characters.`),
   promise: line(LIMITS.promise, `Keep the promise under ${LIMITS.promise} characters.`).transform((s) => s || null),

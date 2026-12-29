@@ -136,14 +136,17 @@ export async function sendGift(input: z.input<typeof giftSchema>) {
   if (result === "missing") return fail("This box no longer exists.");
   if (result === "full") return fail("This box is full, so it cannot take more gifts.");
   if (result === "taken") return fail("Something went wrong. Reload the page and try again.");
-  if (result === "opened") return fail("Your first version has already been opened, so this gift cannot change any more.");
+  if (result === "opened") return { ...fail("Your first version has already been opened. Tap again to send this one as a new gift."), opened: true as const };
   if (result === "no-media") return fail(VOICE_FULL);
   return { ...done, extras: result === "ok" };
 }
 
 export async function takeBack(slug: string, giftId: string) {
   if (!isId(giftId)) return fail("This gift was not found.");
-  return (await store.takeBack(String(slug).slice(0, 20), giftId)) ? done : fail("The box is open now, so this gift stays.");
+  const box = String(slug).slice(0, 20);
+  // A gift that is already gone was taken back by an earlier try, whose answer got lost.
+  if ((await store.takeBack(box, giftId)) || !(await store.receipts(box, [giftId])).length) return done;
+  return fail("The box is open now, so this gift stays.");
 }
 
 export async function sendCard(input: z.input<typeof cardToSendSchema>) {

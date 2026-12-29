@@ -103,6 +103,7 @@ async function boxParts(source: BoxSource, options: PosterOptions, kit: Kit): Pr
   const words = wordsFor(source, options.showNames);
   // The preview of a link is small: a few large words, inside the middle square.
   if (link) Object.assign(words, { title: words.title.replace(/\n/g, " "), line: "", small: "" });
+  if (shape === "chat") words.small = ""; // the link stands right below the picture
   const style = mood.lettering({ kind: source.kind, shape });
   await loadWords([[style.face, Object.values(words).join(" ")], ["body", `${words.line} ${words.small} ${address()}`], ["classic", "Wish Box"]]);
   const width = 960;

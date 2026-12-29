@@ -14,7 +14,7 @@ import { SharePanel } from "@/components/ShareBox";
 import { Stage } from "@/components/Stage";
 import { WishWriter } from "@/components/WishWriter";
 import { depth, enter, inPreview, useDraft, type Draft } from "@/lib/draft";
-import { useReady } from "@/lib/early";
+import { useReady, useSettled } from "@/lib/early";
 import { linkPreview } from "@/lib/link-preview";
 import { DEFAULT_TITLE, LIMITS } from "@/lib/options";
 import { keepCard, lastCard, madeId, newId } from "@/lib/phone";
@@ -75,11 +75,16 @@ export function CardMaker() {
     enter(1, 1, true);
     setShowing(true);
   };
-  const closePreview = () => (inPreview() ? history.back() : setShowing(false));
+  const closePreview = () => {
+    if (!showing) return;
+    setShowing(false);
+    if (inPreview()) history.back();
+  };
   const again = () => {
     done.current = false;
     setReady(null);
   };
+  const settled = useSettled(`${step} ${showing}`);
   const seal = () =>
     start(async () => {
       setError("");
@@ -112,7 +117,7 @@ export function CardMaker() {
         onSubmit={(e) => {
           e.preventDefault();
           if (step === 0) write();
-          else seal();
+          else if (settled()) seal();
         }}
       >
         <div className="mb-4 flex items-center justify-center gap-2">

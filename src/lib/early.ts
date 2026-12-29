@@ -33,3 +33,12 @@ export function useEarlyTap(take: (gift: string) => void) {
     if (gift) hand(gift);
   }, [ready]);
 }
+
+/** The buttons of two steps lie at the same place. The second half of a double tap must not press the next one. */
+export function useSettled(view: string) {
+  const since = useRef(0);
+  useEffect(() => {
+    since.current = performance.now();
+  }, [view]);
+  return () => performance.now() - since.current > 500;
+}

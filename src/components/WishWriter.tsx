@@ -88,6 +88,12 @@ function Promise({ value, onChange }: { value: string; onChange: (value: string)
   );
 }
 
+/** Safari jumps to an empty field without leaving room for the bar at the bottom. */
+const showField = (e: React.InvalidEvent<HTMLElement>) => {
+  const field = e.currentTarget;
+  requestAnimationFrame(() => field.scrollIntoView({ block: "nearest" }));
+};
+
 /** The last step for a gift and for a card of its own: the words, and what goes with them. */
 export function WishWriter({ draft, change, reader, asks, year, canHide, onPreview }: {
   draft: Draft;
@@ -110,7 +116,7 @@ export function WishWriter({ draft, change, reader, asks, year, canHide, onPrevi
         {asks && <p className="mb-3 break-words text-mist">{reader} asks: “{asks}”</p>}
         <label className="block">
           <span className="mb-1.5 block font-semibold">Your wish</span>
-          <textarea ref={text} aria-label="Your wish" className={`field ${FONT_CLASS[card.font]}`} rows={4} value={message} onChange={(e) => change({ message: e.target.value })} maxLength={LIMITS.message} required={!draft.voice} />
+          <textarea ref={text} onInvalid={showField} aria-label="Your wish" className={`field ${FONT_CLASS[card.font]}`} rows={4} value={message} onChange={(e) => change({ message: e.target.value })} maxLength={LIMITS.message} required={!draft.voice} />
         </label>
         <div className="flex items-center justify-between">
           <button type="button" className="link min-h-11 pr-3" aria-expanded={helping} onClick={() => setHelping(!helping)}>
@@ -145,7 +151,7 @@ export function WishWriter({ draft, change, reader, asks, year, canHide, onPrevi
         {!anonymous && (
           <label className="block">
             <span className="mb-1.5 block font-semibold">Your name</span>
-            <input className="field" value={name} onChange={(e) => change({ name: e.target.value })} maxLength={LIMITS.name} required autoComplete="given-name" />
+            <input className="field" onInvalid={showField} value={name} onChange={(e) => change({ name: e.target.value })} maxLength={LIMITS.name} required autoComplete="given-name" />
           </label>
         )}
         {canHide && (

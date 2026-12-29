@@ -444,7 +444,7 @@ function Words({ card, custom, onCard, onPlace }: { card: Card; custom: Custom; 
         <legend className="mb-1 font-semibold">Place</legend>
         <div className="grid grid-cols-3 gap-1">
           {(Object.keys(PLACES) as Custom["place"][]).map((p) => (
-            <label key={p} className="choice min-h-12 justify-center px-1">
+            <label key={p} className="choice min-h-12 flex-col justify-center gap-0.5 px-1 py-1.5 text-sm">
               <input type="radio" name={`${name}p`} className="sr-only" checked={custom.place === p} onChange={() => onPlace(p)} />
               <svg viewBox="0 0 20 25" className="h-6 shrink-0" fill="none" stroke="currentColor" strokeLinecap="round" aria-hidden="true">
                 <rect x="1" y="1" width="18" height="23" rx="2.5" strokeWidth="1.5" opacity=".6" />

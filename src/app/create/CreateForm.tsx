@@ -147,7 +147,7 @@ function Ready(box: Created) {
             <span className="flex items-center gap-2 font-semibold">
               <Icon name="check" className="text-gold" /> Private code saved
             </span>
-            <button type="button" className="link min-h-11 px-2" onClick={() => setShown(true)}>
+            <button type="button" className="link min-h-11 shrink-0 whitespace-nowrap px-2" onClick={() => setShown(true)}>
               Show it
             </button>
           </p>

@@ -123,7 +123,9 @@ export function ShareStudio({ source: given, caption: words, url: link, start = 
   const [mood, setMood] = useState<Mood>("midnight");
   // Everyone in the phone book can see a Status, so names on a card are left out there at first.
   const [names, setNames] = useState({ status: !card, chat: true });
-  const [wish, setWish] = useState(has.wish);
+  // Some of the ready wishes begin with the name.
+  const named = [card?.to, card?.from].some((n) => n?.trim() && card?.message.includes(n.trim()));
+  const [wish, setWish] = useState({ status: has.wish && !named, chat: has.wish });
   const [photo, setPhoto] = useState(false);
   const [video, setVideo] = useState(false);
   const [films, setFilms] = useState<boolean | null>(null);
@@ -137,7 +139,7 @@ export function ShareStudio({ source: given, caption: words, url: link, start = 
   const [large, setLarge] = useState(false);
   const tapped = useRef(-Infinity);
 
-  const options: PosterOptions = { shape: spot, mood, showNames: names[spot], showWish: wish, showPhoto: photo };
+  const options: PosterOptions = { shape: spot, mood, showNames: names[spot], showWish: wish[spot], showPhoto: photo };
   const key = keyOf(options);
   const { made, picture, failed, retry } = usePictures(source, options, video);
   const { clip, percent } = useClip(source, options, video && !!picture, () => {
@@ -242,7 +244,7 @@ export function ShareStudio({ source: given, caption: words, url: link, start = 
                 </Toggle>
               )}
               {has.wish && (
-                <Toggle on={wish} name="Show the wish" onTap={() => change(() => setWish(!wish))}>
+                <Toggle on={wish[spot]} name="Show the wish" onTap={() => change(() => setWish({ ...wish, [spot]: !wish[spot] }))}>
                   Wish
                 </Toggle>
               )}

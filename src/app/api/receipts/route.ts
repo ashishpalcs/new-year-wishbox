@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { receipts } from "@/lib/store";
+import { slug } from "@/lib/validation";
 
-const schema = z.object({ slug: z.string().max(20), ids: z.array(z.uuid()).min(1).max(20) });
+const schema = z.object({ slug, ids: z.array(z.uuid()).min(1).max(20) });
 
 /** A friend's phone asks about the gifts it sent: which are still there, and whether the owner answered. */
 export async function POST(request: Request) {

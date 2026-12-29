@@ -61,7 +61,8 @@ export function MyBox(p: Owned) {
       if (!r.ok) return;
       const now = await r.json();
       if (now.slug !== slug) return freshPage("/my-box"); // another box was opened in another window
-      setNow(now);
+      // This answer may be older than a gift that was opened meanwhile.
+      setNow((known) => ({ ...now, gifts: now.gifts.map((g: OwnerGift) => ({ ...g, opened: g.opened || known.gifts.some((k) => k.id === g.id && k.opened) })) }));
     } catch {
       // No signal. The page stays as it is and asks again later.
     }

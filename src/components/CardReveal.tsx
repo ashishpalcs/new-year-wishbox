@@ -39,13 +39,14 @@ export function CardReveal({ wish, to, hold = 1800, preview, started }: { wish: 
 
   const sender = wish.senderName ?? "Someone";
   const extras = [wish.photo && "photo", wish.voice && "voice", wish.promise && "promise"].filter((x) => typeof x === "string").join(", ").replace(/, (\w+)$/, " and $1");
+  const many = extras.includes(" and ");
   const hinting = open && !!extras && !seen;
   useEffect(() => {
     if (!hinting || !below.current || !("IntersectionObserver" in window)) return;
     const watch = new IntersectionObserver(([e]) => e.isIntersecting && e.intersectionRatio >= 0.35 && setSeen(true), { threshold: [0.35, 0.5] });
-    watch.observe(below.current);
+    watch.observe(below.current.children[many ? 1 : 0]); // the first of them, below the line that names them all
     return () => watch.disconnect();
-  }, [hinting]);
+  }, [hinting, many]);
   return (
     <div className="reveal mx-auto w-full max-w-88" data-open={open}>
       <div className="reveal-card relative">
@@ -69,6 +70,7 @@ export function CardReveal({ wish, to, hold = 1800, preview, started }: { wish: 
       )}
       {extras && open && (
         <div ref={below} tabIndex={-1} className="reveal-extras mt-5 scroll-mt-16 space-y-5 outline-none">
+          {many && <p className="text-center text-mist">With a {extras}</p>}
           {wish.voice && <VoicePlayer source={wish.voice} label={`Voice wish from ${sender}`} />}
           <div className="flex flex-wrap items-center justify-center gap-5">
             {wish.photo && <PhotoPrint source={wish.photo} alt={`Photo from ${sender}`} className="w-44" />}

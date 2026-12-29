@@ -10,6 +10,12 @@ test.afterAll(() => sql.end());
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
 const openBox = (slug: string, seconds = -60) => sql`update boxes set unlock_at = now() + make_interval(secs => ${seconds}::int) where slug = ${slug}`;
 
+/** A person needs a moment; the page takes a faster second tap for half of a double tap. */
+const seal = async (page: Page, name: string) => {
+  await page.waitForTimeout(600);
+  await button(page, name).click();
+};
+
 /** Fails the test when a page reports an error. */
 const errors: string[] = [];
 const watch = (page: Page) => {
@@ -55,7 +61,7 @@ async function writeGift(page: Page, path: string, gift: string, message: string
 }
 async function leaveGift(...args: Parameters<typeof writeGift>) {
   await writeGift(...args);
-  await button(args[0], "Seal and send").click();
+  await seal(args[0], "Seal and send");
   await expect(args[0].getByText(/Your gift is in/)).toBeVisible();
 }
 
@@ -162,7 +168,7 @@ test("a gift survives a lost signal and a reload, and arrives once", async ({ pa
   await friend.goForward();
   await expect(friend.getByLabel("Your wish", { exact: true })).toHaveValue("still here");
   await friendContext.setOffline(true);
-  await button(friend, "Seal and send").click();
+  await seal(friend, "Seal and send");
   await expect(friend.getByText(/Your card is safe on this phone/)).toBeVisible();
   await friendContext.setOffline(false);
   await friend.reload();
@@ -175,7 +181,7 @@ test("a gift survives a lost signal and a reload, and arrives once", async ({ pa
     await route.fetch();
     await route.abort();
   });
-  await button(friend, "Seal and send").click();
+  await seal(friend, "Seal and send");
   await expect(button(friend, "Try again")).toBeVisible();
   await friend.unroute(`**${path}`);
   await button(friend, "Try again").click();
@@ -221,7 +227,7 @@ test("a drawn card arrives with its photo and voice", async ({ page, browser }, 
   await friend.waitForTimeout(3000);
   await button(friend, "Stop recording").click();
   await expect(button(friend, "Record again")).toBeVisible();
-  await button(friend, "Seal and send").click();
+  await seal(friend, "Seal and send");
   await expect(friend.getByText(/Your gift is in/)).toBeVisible();
 
   const [{ card }] = await sql`select card from gifts g join boxes b on b.id = g.box_id where b.slug = ${slug}`;
@@ -238,11 +244,15 @@ test("a drawn card arrives with its photo and voice", async ({ page, browser }, 
 
 test("a card of its own travels by its link", async ({ page, browser }, info) => {
   await page.goto("/card");
-  await button(page, "Next: your wish").click();
+  // Even when everything is filled in already, a double tap must not seal the card unseen
+  await page.evaluate(() => localStorage.setItem("wishbox_name", JSON.stringify("Vivek")));
+  await page.reload();
+  await button(page, "Next: your wish").dblclick();
+  await expect(page.getByLabel("Your name")).toHaveValue("Vivek");
   await page.getByLabel(/Who is it for/).fill("Dadi");
   await page.getByLabel("Your wish", { exact: true }).fill("Come home soon");
   await page.getByLabel("Your name").fill("Vivek");
-  await button(page, "Seal my card").click();
+  await seal(page, "Seal my card");
   await expect(page.getByRole("heading", { name: "Your card is ready" })).toBeVisible();
   const path = (await page.getByRole("link", { name: "Open it myself" }).getAttribute("href"))!;
 

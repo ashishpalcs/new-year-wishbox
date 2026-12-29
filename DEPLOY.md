@@ -137,7 +137,7 @@ git commit -m "Describe the change"
 git push
 ```
 
-Vercel deploys each push to `main` by itself. If a change adds a file to `supabase/migrations/`,
+Vercel deploys each push to `main` by itself. If a change adds or edits a file in `supabase/migrations/`,
 run that file in Supabase **before** you push.
 
 If Vercel builds from your own fork, the fork has to get the change too: open the fork on GitHub and choose
