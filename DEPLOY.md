@@ -68,7 +68,7 @@ Save the result in your note as `APP_SECRET`. Do not reuse the one in `.env.loca
 
    ```
    git remote add origin https://github.com/YOUR-USERNAME/new-year-wishbox.git
-   git push -u origin master
+   git push -u origin main
    ```
 
 **Check:** refresh the GitHub page. You should see the files, and there should be **no** `.env.local`.
@@ -128,7 +128,7 @@ git commit -m "Describe the change"
 git push
 ```
 
-Vercel deploys each push to `master` by itself. If a change adds a file to `supabase/migrations/`,
+Vercel deploys each push to `main` by itself. If a change adds a file to `supabase/migrations/`,
 run that file in Supabase **before** you push.
 
 If an update breaks the site, open **Deployments** in Vercel, find the last one that worked and use
