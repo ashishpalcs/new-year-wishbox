@@ -8,8 +8,15 @@ export function db() {
   if (!store.wishboxSql) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error("DATABASE_URL is not set. See .env.example.");
-    // prepare: false is required by Supabase's transaction pooler.
-    store.wishboxSql = postgres(url, { max: Number(process.env.DB_POOL_SIZE ?? 3), idle_timeout: 20, connect_timeout: 10, prepare: false });
+    store.wishboxSql = postgres(url, {
+      max: Number(process.env.DB_POOL_SIZE ?? 3),
+      idle_timeout: 20,
+      connect_timeout: 10,
+      // Supabase's transaction pooler has no prepared statements, and it hangs
+      // when a connection sends a query before the last one has been answered.
+      prepare: false,
+      max_pipeline: 1,
+    });
   }
   return store.wishboxSql;
 }
