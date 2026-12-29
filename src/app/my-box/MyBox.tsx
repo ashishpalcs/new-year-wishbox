@@ -12,6 +12,7 @@ import { Gift } from "@/components/Gift";
 import { Scene } from "@/components/Scene";
 import { ShareButtons } from "@/components/ShareButtons";
 import { WishCard } from "@/components/WishCard";
+import { music } from "@/lib/music";
 import { GIFTS, type Theme } from "@/lib/options";
 import type { OpenedGift, OwnerGift } from "@/lib/store";
 
@@ -116,6 +117,7 @@ function GiftDialog({ gift, unlocked, onClose }: { gift: OwnerGift & { number: n
         if (!live) return;
         if (!r.ok) return setError(r.error);
         setInside(r.gift);
+        music.chime();
         timer = setTimeout(() => setOpen(true), still ? 0 : 1300);
       })
       .catch(() => live && setError(OFFLINE));

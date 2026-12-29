@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fortune, Greeting } from "@/components/Greeting";
 import { Gift } from "@/components/Gift";
 import { Scene } from "@/components/Scene";
 import { CardCover } from "@/components/WishCard";
@@ -23,6 +24,7 @@ export default function Home() {
         </div>
       </Scene>
       <div className="mx-auto mt-9 max-w-xl text-center">
+        <Greeting />
         <h1 className="text-5xl sm:text-6xl">New Year wishes, sealed till midnight</h1>
         <p className="mt-4 text-lg text-mist">
           Make a wish box and share its link. Friends leave gifts with a card inside, signed or anonymous. You open them
@@ -46,6 +48,10 @@ export default function Home() {
             </div>
           ))}
         </div>
+      </section>
+      <section className="mt-20 text-center">
+        <h2 className="mb-5 text-4xl">What does your year hold?</h2>
+        <Fortune />
       </section>
     </>
   );

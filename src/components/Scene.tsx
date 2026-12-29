@@ -63,6 +63,7 @@ export function Scene({ theme, open, count, children }: { theme: Theme; open?: b
           </p>
         )}
         {children}
+        <p className="mt-5 text-center text-mist motion-reduce:hidden">Tap the sky to launch a firework</p>
       </div>
     </div>
   );

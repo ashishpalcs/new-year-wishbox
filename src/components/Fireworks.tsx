@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { music } from "@/lib/music";
 
 type Spark = { x: number; y: number; vx: number; vy: number; life: number; age: number; size: number; drag: number; fall: number; hue: number; light: number; crackle: boolean };
-type Shell = { x: number; y: number; vx: number; vy: number; fuse: number; hue: number; text?: string };
+type Shell = { x: number; y: number; vx: number; vy: number; fuse: number; hue: number; text?: string; loud?: boolean };
 
 // Amber, gold, orange, red, rose and leaf green. No blue.
 const HUES = [44, 38, 24, 8, 345, 105];
@@ -74,7 +75,8 @@ export function Fireworks({ show, year }: { show?: boolean; year?: number }) {
     const spark = (s: Partial<Spark> & Pick<Spark, "x" | "y" | "vx" | "vy" | "hue">) =>
       sparks.push({ life: 1.5, age: 0, size: 1.6, drag: 1.7, fall: 1, light: 62, crackle: false, ...s });
 
-    const burst = ({ x, y, hue, text }: Shell) => {
+    const burst = ({ x, y, hue, text, loud }: Shell) => {
+      if (loud || show) music.boom();
       flashes.push({ x, y, r: Math.min(w, 700) * (show ? 0.3 : 0.2), age: 0, hue });
       if (text) {
         // Drag brings each spark to rest at its place in the text.
@@ -188,6 +190,16 @@ export function Fireworks({ show, year }: { show?: boolean; year?: number }) {
       frame = 0;
       g.clearRect(0, 0, w, h);
     };
+    // A tap on the scene sends a rocket to that spot.
+    const scene = show ? null : canvas.parentElement;
+    const tap = (e: MouseEvent) => {
+      if (shells.length > 6 || (e.target instanceof Element && e.target.closest("button, a"))) return;
+      const box = canvas.getBoundingClientRect();
+      const rise = h - Math.min(h * 0.7, Math.max(30, e.clientY - box.top));
+      const vy = Math.sqrt(2 * LAUNCH * rise);
+      shells.push({ x: e.clientX - box.left, y: h, vx: 0, vy: -vy, fuse: (vy / LAUNCH) * 0.96, hue: pick(HUES), loud: true });
+    };
+    scene?.addEventListener("click", tap);
     let inView = true;
     const update = () => {
       const run = inView && !document.hidden;
@@ -206,6 +218,7 @@ export function Fireworks({ show, year }: { show?: boolean; year?: number }) {
 
     return () => {
       stop();
+      scene?.removeEventListener("click", tap);
       sizes.disconnect();
       views.disconnect();
       document.removeEventListener("visibilitychange", update);

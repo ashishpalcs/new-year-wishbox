@@ -69,7 +69,7 @@ src/components/{WishBox,Gift,GiftPicker,Countdown,Fireworks,ShareButtons}.tsx
 
 ### Look
 
-Wine-red night sky, gold and warm coral accents, no blue anywhere, and a glowing 3D box. About 8 original SVG gifts: wrapped present, lantern, sparkler, lucky star, sweets, clock, bouquet and envelope. Gifts pile around the box, with paging once there are many. Designed for phones first, with reduced-motion support and sound off by default.
+Wine-red night sky, gold and warm coral accents, no blue anywhere, and a glowing 3D box. About 8 original SVG gifts: wrapped present, lantern, sparkler, lucky star, sweets, clock, bouquet and envelope. Gifts pile around the box, with paging once there are many. Designed for phones first, with reduced-motion support. A different greeting song plays on each visit, with an off switch that is remembered.
 
 ## Build steps
 

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Hind, Kalam, Rozha_One, Tillana } from "next/font/google";
 import Link from "next/link";
 import { ArtDefs } from "@/components/ArtDefs";
+import { MusicPlayer } from "@/components/MusicPlayer";
 import "./globals.css";
 
 // Every face includes Devanagari, so Hindi names and messages match the design.
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             Privacy
           </Link>
         </footer>
+        <MusicPlayer />
       </body>
     </html>
   );
