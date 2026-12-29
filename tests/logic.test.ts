@@ -52,7 +52,8 @@ describe("codes and sessions", () => {
 });
 
 describe("gift form", () => {
-  const gift = { slug: "abc", type: "star" as const, message: "Hi", anonymous: false, name: "Asha" };
+  const card = { design: "rose", sticker: "diya", font: "fancy", title: "" } as const;
+  const gift = { slug: "abc", type: "star" as const, card, message: "Hi", anonymous: false, name: "Asha" };
   it("drops the name of an anonymous sender", () => {
     const out = giftSchema.parse({ ...gift, anonymous: true });
     expect(JSON.stringify(out)).not.toContain("Asha");
@@ -63,6 +64,11 @@ describe("gift form", () => {
     expect(giftSchema.safeParse({ ...gift, message: "a".repeat(501) }).success).toBe(false);
     expect(giftSchema.safeParse({ ...gift, message: "  \u0000 " }).success).toBe(false);
     expect(giftSchema.safeParse({ ...gift, name: "" }).success).toBe(false);
+  });
+  it("checks the card and fills in an empty title", () => {
+    expect(giftSchema.parse(gift).card.title).toBe("Happy New Year");
+    expect(giftSchema.safeParse({ ...gift, card: { ...card, title: "a".repeat(41) } }).success).toBe(false);
+    expect(giftSchema.safeParse({ ...gift, card: { ...card, design: "nope" } }).success).toBe(false);
   });
   it("keeps line breaks in messages", () => {
     expect(giftSchema.parse({ ...gift, message: "a\r\nb" }).message).toBe("a\nb");

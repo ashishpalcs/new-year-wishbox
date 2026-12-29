@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GIFT_KEYS, LIMITS, THEME_KEYS } from "./options";
+import { CARD_KEYS, DEFAULT_TITLE, FONT_KEYS, GIFT_KEYS, LIMITS, STICKER_KEYS, THEME_KEYS } from "./options";
 import { isTimeZone } from "./unlock";
 
 // Postgres text cannot hold NUL; the other control characters are never useful.
@@ -23,6 +23,12 @@ export const giftSchema = z
   .object({
     slug: z.string().max(20),
     type: z.enum(GIFT_KEYS),
+    card: z.object({
+      design: z.enum(CARD_KEYS),
+      sticker: z.enum(STICKER_KEYS),
+      font: z.enum(FONT_KEYS),
+      title: line(LIMITS.title, `Keep the card title under ${LIMITS.title} characters.`).transform((s) => s || DEFAULT_TITLE),
+    }),
     message: text(LIMITS.message, `Keep the message under ${LIMITS.message} characters.`).refine(
       Boolean,
       "Write a message to go inside the gift.",

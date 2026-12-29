@@ -19,7 +19,7 @@ async function createBox(page: Page, name: string) {
   await page.goto("/create");
   await page.getByLabel("Your name").fill(name);
   await page.getByLabel(/Greeting/).fill("Tell me a memory");
-  await page.getByText("Teal").click();
+  await page.getByText("Emerald").click();
   await page.getByRole("button", { name: "Make my wish box" }).click();
   const code = await page.getByTestId("code").innerText();
   await expect(page.getByRole("link", { name: "Share on WhatsApp" })).toHaveCount(0);
@@ -31,6 +31,10 @@ async function createBox(page: Page, name: string) {
 async function leaveGift(page: Page, path: string, gift: string, message: string, name?: string) {
   await page.goto(path);
   await page.getByText(gift, { exact: true }).click();
+  await page.getByText("Marigold", { exact: true }).click();
+  await page.getByLabel("Diya").check({ force: true });
+  await page.getByText("Fancy", { exact: true }).click();
+  await page.getByLabel("Words on the cover").fill("sealed-title");
   await page.getByLabel("Message inside").fill(message);
   if (name) await page.getByLabel("Your name").fill(name);
   else await page.getByLabel("Send anonymously").check();
@@ -54,6 +58,7 @@ test("make a box, collect gifts, wait, then open them", async ({ page, browser }
   const visitorSaw = record(friend);
   await friend.goto(path);
   await expect(friend.getByText("2 gifts inside")).toBeVisible();
+  await friend.waitForTimeout(2500);
   await shot(friend, "visitor");
   expect(await visitorSaw()).not.toMatch(/sealed-|Ravindra/);
 
@@ -66,28 +71,30 @@ test("make a box, collect gifts, wait, then open them", async ({ page, browser }
   await owner.getByLabel("Private code").fill(code.toLowerCase());
   await owner.getByRole("button", { name: "Open my box" }).click();
   await expect(owner.getByRole("timer")).toBeVisible();
-  await owner.getByRole("button", { name: /Lantern from Ravindra/ }).click();
-  await expect(owner.getByText("The message is sealed until midnight on New Year.")).toBeVisible();
+  await owner.getByRole("button", { name: /Lantern, gift 1/ }).click();
+  await expect(owner.getByText("This card is sealed until midnight on New Year.")).toBeVisible();
   await owner.getByRole("button", { name: "Close" }).click();
-  await expect(owner.getByRole("button", { name: /Letter from Anonymous/ })).toBeVisible();
+  await expect(owner.getByRole("button", { name: /Letter, gift 2/ })).toBeVisible();
   await shot(owner, "sealed");
-  expect(await ownerSaw()).not.toContain("sealed-");
+  expect(await ownerSaw()).not.toMatch(/sealed-|Ravindra/);
 
   await sql`update boxes set unlock_at = now() - interval '1 minute' where slug = ${path.split("/").pop()!}`;
   await owner.reload();
   await expect(owner.getByText("Happy New Year, Asha!")).toBeVisible();
-  await owner.getByRole("button", { name: /Lantern from Ravindra/ }).click();
+  await owner.getByRole("button", { name: /Lantern, gift 1/ }).click();
   await expect(owner.getByTestId("message")).toHaveText("sealed-one <b>bold</b>");
+  await expect(owner.getByText("From Ravindra")).toBeVisible();
+  await expect(owner.getByText("sealed-title")).toBeHidden(); // the cover has swung open
   await owner.waitForTimeout(600);
   await owner.screenshot({ path: info.outputPath("message.png") });
   await owner.getByRole("button", { name: "Close" }).click();
-  await expect(owner.getByRole("button", { name: /Lantern from Ravindra, opened/ })).toBeVisible();
+  await expect(owner.getByRole("button", { name: /Lantern, gift 1, opened/ })).toBeVisible();
   await shot(owner, "opened");
 
-  await owner.getByRole("button", { name: /Letter from Anonymous/ }).click();
+  await owner.getByRole("button", { name: /Letter, gift 2/ }).click();
   await owner.getByRole("button", { name: "Delete this gift" }).click();
   await owner.getByRole("button", { name: "Delete for good?" }).click();
-  await expect(owner.getByRole("button", { name: /Letter from Anonymous/ })).toHaveCount(0);
+  await expect(owner.getByRole("button", { name: /Letter, gift/ })).toHaveCount(0);
 
   await owner.getByRole("button", { name: "Delete my box" }).click();
   await owner.getByRole("button", { name: "Delete my box" }).last().click();

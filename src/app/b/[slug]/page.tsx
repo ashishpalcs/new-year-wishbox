@@ -33,7 +33,7 @@ async function Box({ params }: Props) {
   if (!box) {
     return (
       <div className="py-16 text-center">
-        <h1 className="text-3xl font-bold">We could not find this box</h1>
+        <h1 className="text-3xl">We could not find this box</h1>
         <p className="mb-6 mt-3 text-mist">The link may be incomplete, or the owner has deleted the box.</p>
         <Link href="/create" className="btn">
           Make my own box
@@ -45,18 +45,18 @@ async function Box({ params }: Props) {
   return (
     <>
       <div className="mb-5 text-center">
-        <h1 className="break-words text-4xl font-bold">{box.ownerName}&rsquo;s wish box</h1>
+        <h1 className="break-words text-5xl">{box.ownerName}&rsquo;s wish box</h1>
         {box.greeting && <p className="mx-auto mt-3 max-w-lg break-words text-lg">{box.greeting}</p>}
       </div>
-      <Scene theme={box.theme} open={box.unlocked}>
+      <Scene theme={box.theme} open={box.unlocked} count={gifts.total}>
         <div className="mx-auto flex max-w-sm flex-wrap justify-center gap-1">
           {gifts.types.map((t, i) => (
-            <Gift key={i} type={t} className="w-14" />
+            <span key={i} className="gift-drop" style={{ animationDelay: `${i * 0.09}s` }}>
+              <Gift type={t} className="w-14" />
+            </span>
           ))}
         </div>
-        <p className="mt-3 text-center">
-          {gifts.total === 0 ? "No gifts yet. Yours could be the first." : gifts.total === 1 ? "1 gift inside" : `${gifts.total} gifts inside`}
-        </p>
+        {gifts.total === 0 && <p className="text-center">Yours could be the first.</p>}
       </Scene>
       <div className="mx-auto max-w-lg">
         <div className="my-7">

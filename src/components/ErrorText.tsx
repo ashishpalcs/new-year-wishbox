@@ -1,6 +1,6 @@
 export function ErrorText({ children }: { children: string }) {
   return (
-    <p role="alert" className="text-[#ffb3a1]">
+    <p role="alert" className="text-[#ffb59c]">
       {children}
     </p>
   );

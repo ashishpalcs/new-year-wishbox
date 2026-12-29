@@ -13,10 +13,10 @@ Abeto's landing page confirms the model: create a tree, return with a code, frie
 | Person | Flow |
 |---|---|
 | **Owner** | Enter name, greeting and box colour → get a share link and a private code → watch gifts arrive → open them after midnight |
-| **Friend** | Open the link → pick a gift → write a message → add a name or choose anonymous → send. No account needed |
+| **Friend** | Open the link → pick a gift → design its card → write a message → add a name or choose anonymous → send. No account needed |
 | **Friend, afterwards** | Sees "Create your own box", which is how the site spreads |
 
-- **Before midnight:** the owner sees the gifts, sender names and a countdown, but not the messages.
+- **Before midnight:** the owner sees the gifts, how many there are and a countdown, but not the cards, names or messages.
 - **After midnight:** fireworks play, then the owner taps each gift to read it.
 - **Visitors** see the box and its gifts, never the names or messages.
 - **Anonymous** means no name is saved at all. The form says so.
@@ -53,7 +53,7 @@ src/components/{WishBox,Gift,GiftPicker,Countdown,Fireworks,ShareButtons}.tsx
 ### Database
 
 - **boxes:** `id`, `slug` (unique, random), `owner_name`, `greeting`, `theme`, `timezone`, `unlock_at`, `code_hash` (unique), `created_at`
-- **gifts:** `id`, `box_id` (deleted with its box), `gift_type`, `message` (max 500), `sender_name` (empty if anonymous), `opened_at`, `created_at`
+- **gifts:** `id`, `box_id` (deleted with its box), `gift_type`, `message` (max 500), `sender_name` (empty if anonymous), `card_design`, `card_sticker`, `card_font`, `card_title`, `opened_at`, `created_at`
 - **rate_limits:** `key`, `window_start`, `count`
 
 ### Privacy and safety rules
@@ -69,7 +69,7 @@ src/components/{WishBox,Gift,GiftPicker,Countdown,Fireworks,ShareButtons}.tsx
 
 ### Look
 
-Deep midnight-blue sky, gold and warm coral accents, and a glowing box with its lid ajar. About 8 original SVG gifts: wrapped present, lantern, sparkler, lucky star, sweets, clock, bouquet and envelope. Gifts pile around the box, with paging once there are many. Designed for phones first, with reduced-motion support and sound off by default.
+Wine-red night sky, gold and warm coral accents, no blue anywhere, and a glowing 3D box. About 8 original SVG gifts: wrapped present, lantern, sparkler, lucky star, sweets, clock, bouquet and envelope. Gifts pile around the box, with paging once there are many. Designed for phones first, with reduced-motion support and sound off by default.
 
 ## Build steps
 

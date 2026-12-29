@@ -1,5 +1,6 @@
 "use client";
 
+import confetti from "canvas-confetti";
 import { motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
@@ -10,8 +11,9 @@ import { Fireworks } from "@/components/Fireworks";
 import { Gift } from "@/components/Gift";
 import { Scene } from "@/components/Scene";
 import { ShareButtons } from "@/components/ShareButtons";
+import { WishCard } from "@/components/WishCard";
 import { GIFTS, type Theme } from "@/lib/options";
-import type { OwnerGift } from "@/lib/store";
+import type { OpenedGift, OwnerGift } from "@/lib/store";
 
 const PAGE = 12;
 
@@ -26,11 +28,11 @@ export function MyBox(p: {
 }) {
   const router = useRouter();
   const refresh = useCallback(() => router.refresh(), [router]);
-  const [selected, setSelected] = useState<OwnerGift | null>(null);
+  const [selected, setSelected] = useState<(OwnerGift & { number: number }) | null>(null);
   const [wanted, setPage] = useState(0);
   const pages = Math.max(1, Math.ceil(p.gifts.length / PAGE));
   const page = Math.min(wanted, pages - 1);
-  const shown = p.gifts.slice(page * PAGE, (page + 1) * PAGE);
+  const shown = p.gifts.map((g, i) => ({ ...g, number: i + 1 })).slice(page * PAGE, (page + 1) * PAGE);
 
   // Pick up new gifts while the page is being looked at.
   useEffect(() => {
@@ -45,11 +47,11 @@ export function MyBox(p: {
 
   return (
     <>
-      {p.unlocked && <Fireworks />}
+      {p.unlocked && <Fireworks show year={p.year} />}
       <div className="mb-5 text-center">
-        <h1 className="break-words text-4xl font-bold">{p.unlocked ? `Happy New Year, ${p.name}!` : `${p.name}’s wish box`}</h1>
+        <h1 className="break-words text-5xl">{p.unlocked ? `Happy New Year, ${p.name}!` : `${p.name}’s wish box`}</h1>
         <p className="mt-3 text-lg text-mist">
-          {p.unlocked ? "Tap a gift to read the message inside." : `Messages stay sealed until midnight on 1\u00a0January\u00a0${p.year}.`}
+          {p.unlocked ? "Tap a gift to open its card." : `Cards and names stay sealed until midnight on 1\u00a0January\u00a0${p.year}.`}
         </p>
       </div>
       {!p.unlocked && (
@@ -57,19 +59,19 @@ export function MyBox(p: {
           <Countdown to={p.unlockAt} onDone={refresh} />
         </div>
       )}
-      <Scene theme={p.theme} open={p.unlocked}>
-        {p.gifts.length === 0 && <p className="text-center">No gifts yet. Share your link to get the first one.</p>}
+      <Scene theme={p.theme} open={p.unlocked} count={p.gifts.length}>
+        {p.gifts.length === 0 && <p className="text-center">Share your link to get the first one.</p>}
         <ul className="mx-auto flex max-w-md flex-wrap justify-center gap-x-2 gap-y-3">
-          {shown.map((g) => (
-            <li key={g.id} className="w-24">
+          {shown.map((g, i) => (
+            <li key={g.id} className="gift-drop w-24" style={{ animationDelay: `${i * 0.09}s` }}>
               <button
                 type="button"
-                className="flex w-full cursor-pointer flex-col items-center rounded-xl px-1 py-2 hover:bg-dusk"
-                aria-label={`${GIFTS[g.type]} from ${g.senderName ?? "Anonymous"}${g.opened ? ", opened" : ""}`}
+                className="gift-hover flex w-full cursor-pointer flex-col items-center rounded-xl px-1 py-2 hover:bg-dusk"
+                aria-label={`${GIFTS[g.type]}, gift ${g.number}${g.opened ? ", opened" : ""}`}
                 onClick={() => setSelected(g)}
               >
                 <Gift type={g.type} className={`w-16 ${g.opened ? "opacity-60" : ""}`} />
-                <span className="mt-1 w-full truncate text-center">{g.senderName ?? "Anonymous"}</span>
+                <span className="mt-1">Gift {g.number}</span>
                 {g.opened && <span className="text-sm text-mist">Opened</span>}
               </button>
             </li>
@@ -84,7 +86,7 @@ export function MyBox(p: {
         )}
       </Scene>
       <section className="mx-auto mt-10 max-w-lg">
-        <h2 className="mb-3 text-2xl font-bold">Share your box</h2>
+        <h2 className="mb-3 text-3xl">Share your box</h2>
         <ShareButtons slug={p.slug} />
       </section>
       <Settings />
@@ -93,10 +95,12 @@ export function MyBox(p: {
   );
 }
 
-function GiftDialog({ gift, unlocked, onClose }: { gift: OwnerGift; unlocked: boolean; onClose: () => void }) {
+function GiftDialog({ gift, unlocked, onClose }: { gift: OwnerGift & { number: number }; unlocked: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
   const still = useReducedMotion();
-  const [message, setMessage] = useState<string | null>(null);
+  const [inside, setInside] = useState<OpenedGift | null>(null);
+  const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [pending, start] = useTransition();
@@ -105,13 +109,29 @@ function GiftDialog({ gift, unlocked, onClose }: { gift: OwnerGift; unlocked: bo
     ref.current?.showModal();
     if (!unlocked) return;
     let live = true;
-    openGift(gift.id)
-      .then((r) => live && (r.ok ? setMessage(r.message) : setError(r.error)))
+    let timer: ReturnType<typeof setTimeout>;
+    // The gift shakes for at least a moment, then its card appears and unfolds.
+    Promise.all([openGift(gift.id), new Promise((r) => setTimeout(r, still ? 0 : 900))])
+      .then(([r]) => {
+        if (!live) return;
+        if (!r.ok) return setError(r.error);
+        setInside(r.gift);
+        timer = setTimeout(() => setOpen(true), still ? 0 : 1300);
+      })
       .catch(() => live && setError(OFFLINE));
     return () => {
       live = false;
+      clearTimeout(timer);
     };
-  }, [gift.id, unlocked]);
+  }, [gift.id, unlocked, still]);
+
+  // Drawn inside the dialog, because the page behind it is covered.
+  useEffect(() => {
+    if (!inside || !canvas.current) return;
+    const fire = confetti.create(canvas.current, { resize: true, disableForReducedMotion: true });
+    fire({ particleCount: 70, spread: 100, startVelocity: 26, gravity: 0.7, ticks: 130, scalar: 0.8, origin: { y: 0.45 }, colors: ["#f6c453", "#ff8a5c", "#fff4e0", "#e8718a"] });
+    return () => fire.reset();
+  }, [inside]);
 
   const remove = () =>
     start(async () => {
@@ -130,32 +150,29 @@ function GiftDialog({ gift, unlocked, onClose }: { gift: OwnerGift; unlocked: bo
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current.close()}
       aria-labelledby="gift-title"
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-panel p-0 text-cream backdrop:bg-night/80"
+      className="m-auto w-[calc(100%-2rem)] max-w-md overflow-x-hidden rounded-3xl border border-gold/40 bg-panel p-0 text-cream backdrop:bg-night/85"
     >
+      <canvas ref={canvas} className="pointer-events-none absolute inset-0 z-10 size-full" aria-hidden="true" />
       <div className="p-6 text-center">
-        <motion.div initial={still ? false : { scale: 0.6, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 200, damping: 10 }}>
-          <Gift type={gift.type} className="mx-auto w-28" />
-        </motion.div>
-        <h2 id="gift-title" className="mt-3 break-words text-2xl font-bold">
-          From {gift.senderName ?? "someone anonymous"}
+        <h2 id="gift-title" className="text-3xl">
+          {GIFTS[gift.type]}, gift {gift.number}
         </h2>
         <div className="my-5" aria-live="polite">
-          {error ? (
-            <ErrorText>{error}</ErrorText>
-          ) : !unlocked ? (
-            <p className="text-mist">The message is sealed until midnight on New Year.</p>
-          ) : message === null ? (
-            <p className="text-mist">Opening…</p>
+          {inside ? (
+            <motion.div initial={still ? false : { scale: 0.3, y: 60, rotate: -10, opacity: 0 }} animate={{ scale: 1, y: 0, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 120, damping: 13 }}>
+              <WishCard card={inside.card} open={open} message={inside.message} from={inside.senderName ? `From ${inside.senderName}` : "Anonymous"} className="mx-auto w-full max-w-80" />
+            </motion.div>
           ) : (
-            <motion.p
-              data-testid="message"
-              initial={still ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="max-h-[45vh] overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-cream p-5 text-left text-lg text-night"
-            >
-              {message}
-            </motion.p>
+            <>
+              <Gift type={gift.type} className={`mx-auto my-8 w-36 ${unlocked && !error ? "gift-shake" : ""}`} />
+              {error ? (
+                <ErrorText>{error}</ErrorText>
+              ) : (
+                <p className="text-mist">{unlocked ? "Opening…" : "This card is sealed until midnight on New Year."}</p>
+              )}
+            </>
           )}
+          {inside && error && <ErrorText>{error}</ErrorText>}
         </div>
         <button type="button" className="btn w-full" onClick={() => ref.current?.close()}>
           Close

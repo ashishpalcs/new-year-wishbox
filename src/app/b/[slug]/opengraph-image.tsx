@@ -11,7 +11,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const c = THEMES[box?.theme ?? "coral"];
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", padding: 70, gap: 50, background: "linear-gradient(#0c1338, #2c3478)", color: "#fff6e3" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", padding: 70, gap: 50, background: "linear-gradient(#260a0d, #7a2420)", color: "#fff6e3" }}>
         <svg width="400" height="330" viewBox="0 0 280 230">
           <path d="M58 92h164v24H58z" fill="#ffe7ac" />
           <g transform="rotate(-6 140 76)">
@@ -24,7 +24,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         </svg>
         <div style={{ display: "flex", flexDirection: "column", width: 610 }}>
           <div style={{ fontSize: 68, lineHeight: 1.1, wordBreak: "break-word" }}>{box ? `${box.ownerName}'s New Year wish box` : "New Year wish box"}</div>
-          <div style={{ fontSize: 36, marginTop: 26, color: "#ffc857" }}>Leave a gift with a message inside</div>
+          <div style={{ fontSize: 36, marginTop: 26, color: "#f6c453" }}>Leave a gift with a message inside</div>
         </div>
       </div>
     ),

@@ -7,7 +7,7 @@ process.env.E2E_DATABASE_URL = DATABASE_URL;
 export default defineConfig({
   testDir: "e2e",
   timeout: 45_000,
-  use: { ...devices["Pixel 7"], channel: "chrome", baseURL: "http://localhost:3177", screenshot: "only-on-failure" },
+  use: { actionTimeout: 8_000, ...devices["Pixel 7"], channel: "chrome", baseURL: "http://localhost:3177", screenshot: "only-on-failure" },
   webServer: [
     { command: "node scripts/dev-db.mjs --memory", port: 5477, env: { DEV_DB_PORT: "5477" } },
     {

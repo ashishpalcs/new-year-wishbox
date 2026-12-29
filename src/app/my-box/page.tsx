@@ -23,7 +23,7 @@ async function Load() {
   if (!box) {
     return (
       <div className="py-16 text-center">
-        <h1 className="text-3xl font-bold">Enter your code to see your box</h1>
+        <h1 className="text-3xl">Enter your code to see your box</h1>
         <p className="mb-6 mt-3 text-mist">This browser is not signed in to a wish box.</p>
         <Link href="/open" className="btn">
           Enter my code

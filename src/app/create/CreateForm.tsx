@@ -22,8 +22,8 @@ export function CreateForm() {
 
   return (
     <div className="mx-auto max-w-lg">
-      <h1 className="text-4xl font-bold">Make your wish box</h1>
-      <WishBox theme={theme} className="mx-auto my-5 w-48" />
+      <h1 className="text-center text-5xl">Make your wish box</h1>
+      <WishBox theme={theme} className="mx-auto mb-8 mt-4 w-52" />
       <form
         className="panel space-y-6"
         onSubmit={(e) => {
@@ -55,9 +55,9 @@ export function CreateForm() {
           <legend className="mb-2 font-semibold">Box colour</legend>
           <div className="flex flex-wrap gap-2">
             {THEME_KEYS.map((t) => (
-              <label key={t} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border-2 border-transparent px-3 has-checked:border-gold has-focus-visible:outline-3 has-focus-visible:outline-gold">
+              <label key={t} className="choice min-h-12 px-3">
                 <input type="radio" name="theme" className="sr-only" checked={theme === t} onChange={() => setTheme(t)} />
-                <span className="size-7 rounded-lg" style={{ background: THEMES[t].box }} />
+                <span className="size-7 rounded-lg" style={{ background: `linear-gradient(135deg, ${THEMES[t].box}, ${THEMES[t].dark})` }} />
                 {THEMES[t].label}
               </label>
             ))}
@@ -78,9 +78,9 @@ function Ready({ slug, code, year }: Created) {
   const note = `My Wish Box code: ${code}\nOpen my box at ${origin}/open`;
   return (
     <div className="mx-auto max-w-lg space-y-6">
-      <h1 className="text-4xl font-bold">Your wish box is ready</h1>
+      <h1 className="text-5xl">Your wish box is ready</h1>
       <section className="panel space-y-4">
-        <h2 className="text-2xl font-bold">First, save your private code</h2>
+        <h2 className="text-3xl">First, save your private code</h2>
         <p data-testid="code" className="select-all rounded-xl bg-night py-4 text-center text-2xl font-semibold tracking-wider text-gold">
           {code}
         </p>
@@ -101,7 +101,7 @@ function Ready({ slug, code, year }: Created) {
       </section>
       {saved && (
         <section className="panel space-y-4">
-          <h2 className="text-2xl font-bold">Now share your box</h2>
+          <h2 className="text-3xl">Now share your box</h2>
           <p className="text-mist">Friends use this link to leave gifts. Messages open at midnight on 1 January {year}, your time.</p>
           <ShareButtons slug={slug} />
           <Link href="/my-box" className="link inline-block py-2">

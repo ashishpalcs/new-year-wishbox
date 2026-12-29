@@ -62,8 +62,8 @@ export async function enterCode(input: string) {
 export async function openGift(giftId: string) {
   const boxId = await currentBox();
   if (!boxId || !z.uuid().safeParse(giftId).success) return fail("Enter your code again to open gifts.");
-  const message = await store.openGift(boxId, giftId);
-  return message === null ? fail("This gift cannot be opened yet.") : { ok: true as const, message };
+  const gift = await store.openGift(boxId, giftId);
+  return gift ? { ok: true as const, gift } : fail("This gift cannot be opened yet.");
 }
 
 export async function deleteGift(giftId: string) {

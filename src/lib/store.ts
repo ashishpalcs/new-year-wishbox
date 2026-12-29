@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./db";
-import { LIMITS, type GiftType, type Theme } from "./options";
+import { LIMITS, type Card, type GiftType, type Theme } from "./options";
 
 export type PublicBox = {
   id: string;
@@ -12,8 +12,10 @@ export type PublicBox = {
   unlockAt: Date;
   unlocked: boolean;
 };
-/** What the owner's list holds. The message is deliberately absent. */
-export type OwnerGift = { id: string; type: GiftType; senderName: string | null; opened: boolean };
+/** What the owner's list holds. The sender, card and message are deliberately absent. */
+export type OwnerGift = { id: string; type: GiftType; opened: boolean };
+/** What is inside a gift, once it may be opened. */
+export type OpenedGift = { message: string; senderName: string | null; card: Card };
 
 const boxColumns = () => db()`
   id, slug, owner_name as "ownerName", greeting, theme, timezone,
@@ -60,7 +62,7 @@ export async function publicGifts(boxId: string) {
 export async function ownerGifts(boxId: string) {
   return [
     ...(await db()<OwnerGift[]>`
-      select id, gift_type as type, sender_name as "senderName", opened_at is not null as opened
+      select id, gift_type as type, opened_at is not null as opened
       from gifts where box_id = ${boxId}::uuid order by created_at, id`),
   ];
 }
@@ -70,27 +72,32 @@ export async function addGift(g: {
   type: GiftType;
   message: string;
   senderName: string | null;
+  card: Card;
 }): Promise<"ok" | "missing" | "full"> {
   const [row] = await db()<{ found: boolean; added: boolean }[]>`
     with box as (select id from boxes where slug = ${g.slug}),
     added as (
-      insert into gifts (box_id, gift_type, message, sender_name)
-      select id, ${g.type}, ${g.message}, ${g.senderName}::text from box
+      insert into gifts (box_id, gift_type, message, sender_name, card_design, card_sticker, card_font, card_title)
+      select id, ${g.type}, ${g.message}, ${g.senderName}::text,
+             ${g.card.design}, ${g.card.sticker}, ${g.card.font}, ${g.card.title} from box
       where (select count(*) from gifts where box_id = box.id) < ${LIMITS.giftsPerBox}::int
       returning 1)
     select exists (select 1 from box) as found, exists (select 1 from added) as added`;
   return row.added ? "ok" : row.found ? "full" : "missing";
 }
 
-/** The only query that reads a message. It checks both the owner and the time. */
-export async function openGift(boxId: string, giftId: string) {
-  const [row] = await db()<{ message: string }[]>`
+/** The only query that reads a message, card or sender. It checks both the owner and the time. */
+export async function openGift(boxId: string, giftId: string): Promise<OpenedGift | null> {
+  const [row] = await db()<(Card & Omit<OpenedGift, "card">)[]>`
     update gifts g set opened_at = coalesce(g.opened_at, now())
     from boxes b
     where g.id = ${giftId}::uuid and b.id = ${boxId}::uuid
       and g.box_id = b.id and b.unlock_at <= now()
-    returning g.message`;
-  return row?.message ?? null;
+    returning g.message, g.sender_name as "senderName", g.card_design as design,
+              g.card_sticker as sticker, g.card_font as font, g.card_title as title`;
+  if (!row) return null;
+  const { message, senderName, ...card } = row;
+  return { message, senderName, card };
 }
 
 export async function deleteGift(boxId: string, giftId: string) {

@@ -1,81 +1,113 @@
 import type { GiftType } from "@/lib/options";
 
+const rays = (n: number) => Array.from({ length: n }, (_, i) => (360 / n) * i);
+
 const ART: Record<GiftType, React.ReactNode> = {
   present: (
     <>
-      <rect x="12" y="36" width="56" height="36" rx="4" fill="#ff8a70" />
-      <rect x="8" y="26" width="64" height="14" rx="4" fill="#ffa892" />
-      <path d="M35 26h10v46H35z" fill="#fff6e3" />
-      <path d="M40 26C22 26 20 10 29 10s11 10 11 16Zm0 0c18 0 20-16 11-16S40 20 40 26Z" fill="#fff6e3" stroke="#e8604c" strokeWidth="2" />
+      <path d="M12 38h56v31q0 4-4 4H16q-4 0-4-4Z" fill="url(#a-red)" />
+      <path d="M52 38h16v31q0 4-4 4H52Z" fill="#5a0c0c" opacity=".35" />
+      <path d="M34 38h12v35H34z" fill="url(#a-gold)" />
+      <rect x="8" y="27" width="64" height="13" rx="3" fill="url(#a-red)" />
+      <path d="M9 40h62v3H12Z" fill="#3a0707" opacity=".4" />
+      <path d="M34 27h12v13H34z" fill="url(#a-gold)" />
+      <path d="M40 27C20 28 14 9 25 8s14 11 15 19Zm0 0c20 1 26-18 15-19S41 19 40 27Z" fill="url(#a-gold)" />
+      <path d="M38 25C27 24 21 15 26 13s10 6 12 12Zm4 0c11-1 17-10 12-12s-10 6-12 12Z" fill="#8a4d08" opacity=".55" />
+      <ellipse cx="40" cy="26" rx="5" ry="4" fill="url(#a-bloom)" />
+      <path d="M12 30h18" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity=".5" />
     </>
   ),
   lantern: (
     <>
-      <path d="M40 4v9M40 63v12M34 65v7M46 65v7" stroke="#ffc857" strokeWidth="3" strokeLinecap="round" />
-      <path d="M22 18h36l8 20-12 24H26L14 38Z" fill="#e8604c" />
-      <path d="M33 18h14l3 20-4 24H34l-4-24Z" fill="#ffd27a" />
-      <path d="M22 18h36M26 62h28M14 38h52" stroke="#ffc857" strokeWidth="4" strokeLinecap="round" />
+      <circle className="art-glow" cx="40" cy="40" r="39" fill="url(#a-glow)" />
+      <path d="M40 2v10M40 64v12M34 65v8M46 65v8" stroke="url(#a-gold)" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M24 17h32q14 11 14 22T56 62H24Q10 50 10 39T24 17Z" fill="url(#a-red)" />
+      <path d="M33 17h14q8 11 8 22t-8 23H33q-8-12-8-23t8-22Z" fill="#ffb03a" opacity=".85" />
+      <ellipse cx="40" cy="42" rx="8" ry="15" fill="#fff4c9" opacity=".9" />
+      <path d="M33 17q-8 11-8 22t8 23M47 17q8 11 8 22t-8 23M40 17v45" stroke="#8f1f14" strokeWidth="1.3" fill="none" />
+      <rect x="24" y="12" width="32" height="6" rx="2" fill="url(#a-gold)" />
+      <rect x="26" y="60" width="28" height="6" rx="2" fill="url(#a-gold)" />
     </>
   ),
   sparkler: (
     <>
-      <path d="M22 75 42 38" stroke="#c3c9ec" strokeWidth="4" strokeLinecap="round" />
-      <path d="M46 6v12M46 44v12M22 31h12M58 31h14M29 14l8 8M55 40l9 9M63 14l-8 8M29 48l8-8" stroke="#ffc857" strokeWidth="4" strokeLinecap="round" />
-      <circle cx="46" cy="31" r="7" fill="#fff6e3" />
+      <path d="M18 77 45 35" stroke="url(#a-wood)" strokeWidth="3.5" strokeLinecap="round" />
+      <circle className="art-glow" cx="47" cy="31" r="31" fill="url(#a-glow)" />
+      <g className="art-spin" stroke="#ffe39a" strokeLinecap="round">
+        {rays(16).map((a, i) => (
+          <path key={a} d={i % 2 ? "M47 24v-13" : "M47 22V4"} strokeWidth={i % 2 ? 1.3 : 2} transform={`rotate(${a} 47 31)`} />
+        ))}
+      </g>
+      <circle cx="47" cy="31" r="5" fill="#fffdf0" />
     </>
   ),
   star: (
     <>
-      <path d="m40 6 10 21 23 3-17 16 4 23-20-11-20 11 4-23L7 30l23-3Z" fill="#ffc857" stroke="#ffc857" strokeWidth="4" strokeLinejoin="round" />
-      <path d="M32 40v2M48 40v2M33 49q7 6 14 0" stroke="#7a4b00" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+      <circle className="art-glow" cx="40" cy="41" r="39" fill="url(#a-glow)" />
+      <path d="m40 6 10 21 23 3-17 16 4 23-20-11-20 11 4-23L7 30l23-3Z" fill="url(#a-gold)" stroke="#f6c453" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M40 41V6l10 21ZM40 41l33-11-17 16ZM40 41l20 28-20-11ZM40 41 20 69l4-23ZM40 41 7 30l23-3Z" fill="#8a4d08" opacity=".3" />
+      <path d="M40 41V6L30 27ZM40 41 7 30l17 16Z" fill="#fff" opacity=".35" />
     </>
   ),
   sweets: (
     <>
-      <circle cx="28" cy="46" r="14" fill="#ffa53d" />
-      <circle cx="52" cy="46" r="14" fill="#ffb95e" />
-      <circle cx="40" cy="28" r="14" fill="#ffc97f" />
-      <path d="M36 24l3 3M44 30l3-2M24 42l3 3M54 40l3 3M46 47l3 2" stroke="#4c8f4a" strokeWidth="3" strokeLinecap="round" />
-      <path d="M8 52h64q-4 20-20 20H28Q12 72 8 52Z" fill="#1f9c93" />
-      <path d="M8 52h64" stroke="#ffd27a" strokeWidth="4" strokeLinecap="round" />
+      {[[27, 45], [53, 45], [40, 47], [33, 29], [47, 29], [40, 16]].map(([x, y]) => (
+        <g key={`${x}-${y}`}>
+          <circle cx={x} cy={y} r="11.5" fill="url(#a-ball)" />
+          <path d={`M${x - 3} ${y - 4}l3 2M${x + 2} ${y + 1}l3-2`} stroke="#4c7a2c" strokeWidth="2" strokeLinecap="round" />
+        </g>
+      ))}
+      <path d="M8 51h64q-4 21-22 21H30Q12 72 8 51Z" fill="url(#a-gold)" />
+      <ellipse cx="40" cy="51" rx="32" ry="3.5" fill="#7d450a" opacity=".55" />
+      <path d="M16 57q5 11 16 12" stroke="#fff" strokeWidth="2" strokeLinecap="round" fill="none" opacity=".6" />
     </>
   ),
   clock: (
     <>
-      <path d="m22 66-6 8M58 66l6 8" stroke="#8a5fd0" strokeWidth="6" strokeLinecap="round" />
-      <circle cx="18" cy="16" r="9" fill="#ffc857" />
-      <circle cx="62" cy="16" r="9" fill="#ffc857" />
-      <circle cx="40" cy="42" r="30" fill="#8a5fd0" />
-      <circle cx="40" cy="42" r="22" fill="#fff6e3" />
-      <path d="M40 42V25M40 42l-5-13" stroke="#0c1338" strokeWidth="4" strokeLinecap="round" />
+      <path d="m23 66-5 9M57 66l5 9" stroke="url(#a-wood)" strokeWidth="5" strokeLinecap="round" />
+      <path d="M8 21a10 10 0 0 1 17-10ZM72 21a10 10 0 0 0-17-10Z" fill="url(#a-gold)" />
+      <circle cx="40" cy="42" r="30" fill="url(#a-gold)" />
+      <circle cx="40" cy="42" r="24" fill="#8a4d08" />
+      <circle cx="40" cy="42" r="23" fill="url(#a-pearl)" />
+      {rays(12).map((a) => (
+        <path key={a} d="M40 22v3" stroke="#5a1606" strokeWidth="1.8" transform={`rotate(${a} 40 42)`} />
+      ))}
+      <path d="M40 42v-11" stroke="#4a1019" strokeWidth="3.5" strokeLinecap="round" transform="rotate(-6 40 42)" />
+      <path className="art-tick" d="M40 42V25" stroke="#c22d20" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="40" cy="42" r="2.5" fill="#4a1019" />
+      <path d="M22 34q5-11 16-13" stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none" opacity=".8" />
     </>
   ),
   bouquet: (
     <>
-      <path d="M40 72 24 36M40 72V34M40 72l16-36" stroke="#4fae7b" strokeWidth="4" />
-      <circle cx="22" cy="28" r="12" fill="#ff8a70" />
-      <circle cx="58" cy="28" r="12" fill="#ffc857" />
-      <circle cx="40" cy="19" r="13" fill="#c9a6ff" />
-      <circle cx="22" cy="28" r="4" fill="#fff6e3" />
-      <circle cx="58" cy="28" r="4" fill="#fff6e3" />
-      <circle cx="40" cy="19" r="4" fill="#fff6e3" />
-      <path d="M18 42q22 12 44 0L46 75H34Z" fill="#fff6e3" />
-      <path d="M31 60h18" stroke="#e8604c" strokeWidth="5" strokeLinecap="round" />
+      <path d="M10 34q10-3 18 6M70 34q-10-3-18 6M20 14q8 4 12 14M60 14q-8 4-12 14" stroke="url(#a-green)" strokeWidth="5" strokeLinecap="round" fill="none" />
+      {([[23, 27, "petal"], [57, 27, "bloom"], [40, 17, "blush"], [40, 35, "petal"]] as const).map(([x, y, c]) => (
+        <g key={`${x}-${y}`}>
+          {rays(7).map((a) => (
+            <ellipse key={a} cx={x} cy={y - 7} rx="4.6" ry="6.5" fill={`url(#a-${c})`} transform={`rotate(${a} ${x} ${y})`} />
+          ))}
+          <circle cx={x} cy={y} r="4" fill="url(#a-ball)" />
+        </g>
+      ))}
+      <path d="M15 41q25 14 50 0L47 77H33Z" fill="url(#a-cream)" />
+      <path d="M40 48 33 77h14Z" fill="#a87a3c" opacity=".25" />
+      <path d="M29 60h22l-2 6H31Z" fill="url(#a-red)" />
     </>
   ),
   envelope: (
     <>
-      <rect x="7" y="18" width="66" height="48" rx="5" fill="#fff6e3" />
-      <path d="m9 63 24-22M71 63 47 41" stroke="#e3cfa4" strokeWidth="3" />
-      <path d="M8 21 40 48l32-27" fill="none" stroke="#e3cfa4" strokeWidth="4" strokeLinejoin="round" />
-      <path d="M40 56c-16-10-10-20-4-18q3 1 4 4 1-3 4-4c6-2 12 8-4 18Z" fill="#e8604c" />
+      <rect x="6" y="19" width="68" height="47" rx="4" fill="url(#a-cream)" />
+      <path d="m8 64 26-22M72 64 46 42" stroke="#b98d50" strokeWidth="1.6" />
+      <path d="M7 21q0-2 3-2h60q3 0 3 2L43 46q-3 2-6 0Z" fill="#fff6e3" stroke="#c89c5c" strokeWidth="1.4" />
+      <circle cx="40" cy="46" r="10" fill="url(#a-petal)" />
+      <path d="M40 52c-9-6-6-12-2-11q2 1 2 3 0-2 2-3c4-1 7 5-2 11Z" fill="#7c120f" opacity=".7" />
     </>
   ),
 };
 
-export function Gift({ type, className }: { type: GiftType; className?: string }) {
+export function Gift({ type, className = "" }: { type: GiftType; className?: string }) {
   return (
-    <svg viewBox="0 0 80 80" className={className} aria-hidden="true">
+    <svg viewBox="0 0 80 80" className={`gift ${className}`} aria-hidden="true">
       {ART[type]}
     </svg>
   );
