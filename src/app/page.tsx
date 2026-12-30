@@ -5,12 +5,37 @@ import { HomeActions } from "@/components/HomeActions";
 import { Scene } from "@/components/Scene";
 import { CardCover } from "@/components/WishCard";
 import { PLAIN_LOOK, type Card } from "@/lib/options";
+import { siteOrigin } from "@/lib/site";
 
-const title = "Wish Box: New Year wishes, sealed till midnight";
-const description = "Friends fill your box with cards. You open them when the New Year begins. Free, no account.";
+const title = "Wish Box: Free New Year Wishes, Wish Boxes & Cards";
+const description = "Collect secret New Year wishes from friends sealed till midnight, or create custom Happy New Year cards with photos, voice messages, and music for WhatsApp Status and Instagram Story. Free, no account.";
 export const metadata: Metadata = {
-  openGraph: { type: "website", siteName: "Wish Box", title, description, url: "/", images: [{ url: "/preview/home.jpg", width: 1000, height: 525 }] },
-  twitter: { card: "summary_large_image" },
+  title: { absolute: title },
+  description,
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", siteName: "Wish Box", title, description, url: "/", images: [{ url: "/preview/home.jpg", width: 1000, height: 525, alt: "Wish Box: New Year wishes sealed till midnight" }] },
+  twitter: { card: "summary_large_image", title, description, images: ["/preview/home.jpg"] },
+};
+
+const site = siteOrigin();
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "Wish Box",
+  ...(site && { url: site }),
+  description,
+  applicationCategory: "LifestyleApplication",
+  operatingSystem: "Any",
+  isAccessibleForFree: true,
+  inLanguage: ["en", "hi"],
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  featureList: [
+    "Secret New Year wish box that unlocks at midnight on 1 January",
+    "Custom and ready-made Happy New Year cards with colors, stickers, drawings, and music",
+    "Photo, voice message, and golden-ticket promise attachments",
+    "Anonymous wish sending with no account required",
+    "Share as WhatsApp Status, Instagram Story, or chat picture and video",
+  ],
 };
 
 const EXAMPLES: Pick<Card, "design" | "sticker" | "font" | "title">[] = [
@@ -22,6 +47,7 @@ const EXAMPLES: Pick<Card, "design" | "sticker" | "font" | "title">[] = [
 export default function Home() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
       <div className="text-center">
         <Greeting />
         <h1 className="mx-auto max-w-lg text-4xl min-[380px]:text-5xl sm:text-6xl">Wishes, sealed till midnight</h1>

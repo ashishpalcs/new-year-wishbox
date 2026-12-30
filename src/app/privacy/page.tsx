@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Privacy" };
+export const metadata: Metadata = {
+  title: "Privacy",
+  description: "How Wish Box keeps New Year wishes, anonymous gifts, photos, voice notes, and standalone cards private with no accounts or tracking.",
+  alternates: { canonical: "/privacy" },
+};
 export default function Page() {
   return (
     <div className="mx-auto max-w-xl space-y-4 text-lg">

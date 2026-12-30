@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ArtDefs } from "@/components/ArtDefs";
 import { HeaderLink } from "@/components/HeaderLink";
 import { MusicPlayer } from "@/components/MusicPlayer";
+import { siteOrigin } from "@/lib/site";
 import "./globals.css";
 import "./scene.css";
 import "./card.css";
@@ -21,11 +22,50 @@ const tillana = Tillana({ variable: "--font-tillana", subsets: ["latin", "devana
 const baloo = Baloo_2({ variable: "--font-baloo", subsets: ["latin", "devanagari"], weight: "600", preload: false });
 const yatra = Yatra_One({ variable: "--font-yatra", subsets: ["latin", "devanagari"], weight: "400", preload: false });
 
-const site = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const site = siteOrigin();
 export const metadata: Metadata = {
-  ...(site && { metadataBase: new URL(site.startsWith("http") ? site : `https://${site}`) }),
+  ...(site && { metadataBase: new URL(site) }),
+  applicationName: "Wish Box",
   title: { default: "Wish Box: New Year wishes, sealed till midnight", template: "%s | Wish Box" },
-  description: "Make a New Year wish box. Friends leave gifts with cards inside, and you open them at midnight.",
+  description:
+    "Create a free New Year wish box or make custom New Year cards with wishes, photos, voice messages, and music. Share on WhatsApp Status or Instagram Story—no account needed.",
+  keywords: [
+    "New Year wishes",
+    "Happy New Year wishes",
+    "New Year wish box",
+    "secret New Year wishes",
+    "New Year greeting card",
+    "custom New Year card",
+    "New Year wishes for WhatsApp Status",
+    "New Year Instagram Story card",
+    "Hindi New Year wishes",
+    "voice New Year wish",
+    "free New Year card maker",
+  ],
+  verification: {
+    google: "4reuEOlQL2IQUt8HVjhU2uscNtv2HjwVI32EGJRQOpc",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  openGraph: {
+    type: "website",
+    siteName: "Wish Box",
+    title: "Wish Box: New Year wishes, sealed till midnight",
+    description: "Create a free New Year wish box or make custom New Year cards with wishes, photos, voice messages, and music.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Wish Box: New Year wishes, sealed till midnight",
+    description: "Friends fill your box with cards and secret wishes sealed until midnight. Free, no account.",
+  },
 };
 export const viewport: Viewport = { themeColor: "#1d0709" };
 
