@@ -44,7 +44,6 @@ export function ShareWishButton({ source, caption }: { source: Extract<PosterSou
           caption={`${caption} ${location.origin}`}
           url={location.origin}
           start={sharing}
-          defaultWish
           onClose={() => setSharing(null)}
         />
       )}

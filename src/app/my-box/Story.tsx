@@ -188,7 +188,6 @@ function OpenedCard({ gift, title, quick, owner, year, onOpened, onDeleted, onNe
           caption={sender ? `A New Year wish from ${sender}. Thank you! ${location.origin}` : `A New Year wish from my box. ${location.origin}`}
           url={location.origin}
           start={sharing}
-          defaultWish
           onClose={() => setSharing(null)}
         />
       )}

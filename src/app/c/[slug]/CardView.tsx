@@ -104,7 +104,7 @@ export function CardView({ wish, to, slug }: { wish: Revealed; to: string; slug:
           </>
         )}
       </div>
-      {sharing && ShareStudio && <ShareStudio source={source} caption={`${from} made me this New Year card: ${link}`} url={link} start={sharing} defaultWish onClose={() => setSharing(null)} />}
+      {sharing && ShareStudio && <ShareStudio source={source} caption={`${from} made me this New Year card: ${link}`} url={link} start={sharing} onClose={() => setSharing(null)} />}
     </div>
   );
 }

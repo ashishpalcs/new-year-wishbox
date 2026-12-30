@@ -108,7 +108,7 @@ function useClip(source: PosterSource, options: PosterOptions, wanted: boolean, 
 }
 
 /** The window for sending a picture or a video to WhatsApp or Instagram Story. `caption` holds the link, `url` is the link alone. */
-export function ShareStudio({ source: given, caption: words, url: link, start = "status", defaultWish = false, onClose }: { source: PosterSource; caption: string; url: string; start?: ShareTarget; defaultWish?: boolean; onClose: () => void }) {
+export function ShareStudio({ source: given, caption: words, url: link, start = "status", onClose }: { source: PosterSource; caption: string; url: string; start?: ShareTarget; onClose: () => void }) {
   const [source] = useState(given); // A new gift arriving meanwhile must not redraw the picture.
   const card = source.kind === "card" ? source : null;
   const has = { names: !!(card?.to || card?.from), wish: !!card?.message.trim(), photo: !!card?.photo };
@@ -124,11 +124,9 @@ export function ShareStudio({ source: given, caption: words, url: link, start = 
   const url = open ? `${origin}/card` : link;
   const caption = open ? statusText(url) : words;
   const [mood, setMood] = useState<Mood>("midnight");
-  // Everyone in the phone book can see a Status or Story, so names on a card are left out there at first.
-  const [names, setNames] = useState({ status: !card, chat: true });
-  // Some of the ready wishes begin with the name. Received cards can show the wish right away.
-  const named = [card?.to, card?.from].some((n) => n?.trim() && card?.message.includes(n.trim()));
-  const [wish, setWish] = useState({ status: has.wish && (defaultWish || !named), chat: has.wish });
+  // Show both names and wish by default on Status and Story; either can be unticked.
+  const [names, setNames] = useState({ status: true, chat: true });
+  const [wish, setWish] = useState({ status: has.wish, chat: has.wish });
   const [photo, setPhoto] = useState(false);
   const [video, setVideo] = useState(false);
   const [films, setFilms] = useState<boolean | null>(null);

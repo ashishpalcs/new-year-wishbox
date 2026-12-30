@@ -16,7 +16,7 @@ const never = () => () => {};
 const DAY = 24 * 60 * 60_000;
 
 /** One gold button that sends the link on WhatsApp, and four small ones for Status, Story, link, and QR/picture. */
-export function SharePanel({ label, text, url, source, extra, defaultWish }: { label: string; text: string; url: string; source: PosterSource; /** The fourth small button. */ extra: "qr" | "picture"; defaultWish?: boolean }) {
+export function SharePanel({ label, text, url, source, extra }: { label: string; text: string; url: string; source: PosterSource; /** The fourth small button. */ extra: "qr" | "picture" }) {
   const [view, setView] = useState<ShareTarget | "qr" | null>(null);
   const studio = useLoaded(loadStudio);
   const qrCode = useLoaded(loadQrCode);
@@ -51,7 +51,7 @@ export function SharePanel({ label, text, url, source, extra, defaultWish }: { l
         </CopyButton>
         {extra === "qr" ? button("qr", "qr", "QR code") : button("chat", "camera", "As a picture")}
       </div>
-      {(view === "status" || view === "story" || view === "chat") && (ShareStudio ? <ShareStudio source={source} caption={text} url={url} start={view} defaultWish={defaultWish} onClose={() => setView(null)} /> : <LoadNote state={studio.state} />)}
+      {(view === "status" || view === "story" || view === "chat") && (ShareStudio ? <ShareStudio source={source} caption={text} url={url} start={view} onClose={() => setView(null)} /> : <LoadNote state={studio.state} />)}
       {view === "qr" && !QrCode && <LoadNote state={qrCode.state} />}
       {view === "qr" && QrCode && (
         <Sheet title="Scan to leave a wish" onClose={() => setView(null)}>
