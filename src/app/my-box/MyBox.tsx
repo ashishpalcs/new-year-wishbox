@@ -145,11 +145,11 @@ export function MyBox(p: Owned) {
           <div className="mx-auto mt-3 max-w-md space-y-3 text-center">
             <p className="text-lg">{gifts.length === 1 ? "One wish, all yours." : `${gifts.length} wishes, all yours.`}</p>
             <button type="button" className="btn w-full" onClick={() => { setThanking(true); void studio.open(); }}>
-              Thank everyone on WhatsApp
+              Thank everyone on Status / Story
             </button>
             {thanking && !ShareStudio && <LoadNote state={studio.state} />}
             <Link href="/my-box/book" className="btn-quiet w-full">
-              Keep all my wishes
+              Keep or share my wishes
             </Link>
           </div>
         )}

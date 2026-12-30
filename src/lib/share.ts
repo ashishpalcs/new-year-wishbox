@@ -11,7 +11,7 @@ export type Phone = {
   films: boolean;
 };
 /** Where the picture goes, and whether it is a video. */
-export type Choice = { spot: "status" | "chat"; video: boolean };
+export type Choice = { spot: "status" | "chat"; video: boolean; app?: "whatsapp" | "instagram" };
 
 const IOS = /iPhone|iPad|iPod/;
 /** iPads call themselves Macs, but no Mac has a touch screen. */
@@ -33,18 +33,29 @@ export function readPhone(): Phone {
 
 /* The words around the main button. */
 const thing = (video: boolean) => (video ? "video" : "picture");
-export const mainLabel = ({ shares }: Phone, { spot, video }: Choice) => (!shares ? `Save the ${thing(video)}` : spot === "status" ? "Put it on my Status" : "Send on WhatsApp");
-const later = (spot: Choice["spot"]) => (spot === "status" ? "add it to your Status in WhatsApp." : "send it in a chat on WhatsApp.");
+const isInsta = ({ spot, app }: Choice) => spot === "status" && app === "instagram";
+export const mainLabel = ({ shares }: Phone, choice: Choice) => {
+  const { spot, video } = choice;
+  if (!shares) return `Save the ${thing(video)}`;
+  if (isInsta(choice)) return "Post to Insta Story";
+  return spot === "status" ? "Put it on my Status" : "Send on WhatsApp";
+};
+const later = (choice: Choice) => {
+  if (isInsta(choice)) return "add it to your Instagram Story.";
+  return choice.spot === "status" ? "add it to your Status in WhatsApp." : "send it in a chat on WhatsApp.";
+};
 /** What to do after tapping the main button. */
-export function nextStep({ shares, apple, inApp }: Phone, { spot, video }: Choice) {
-  if (!shares) return inApp && !video ? `Press and hold the picture to save it. Then ${later(spot)}` : `Then ${later(spot)}`;
+export function nextStep({ shares, apple, inApp }: Phone, choice: Choice) {
+  const { spot, video } = choice;
+  if (!shares) return inApp && !video ? `Press and hold the picture to save it. Then ${later(choice)}` : `Then ${later(choice)}`;
+  if (isInsta(choice)) return "Choose Instagram, then Stories. The link is copied for a link sticker.";
   const steps = `Choose WhatsApp, then ${spot === "chat" ? "the person" : apple ? "My Status" : "My status"}.`;
   return apple ? `${steps} The link is copied, ready to paste.` : steps;
 }
 /** While a video is being made. */
-export const waitText = ({ spot }: Choice) => `Please keep this open for a moment. Then ${later(spot)}`;
-export function savedText({ inApp }: Phone, { spot, video }: Choice) {
-  return inApp ? `If it was not saved, press and hold the ${thing(video)}.` : `Saved. Now ${later(spot)}`;
+export const waitText = (choice: Choice) => `Please keep this open for a moment. Then ${later(choice)}`;
+export function savedText({ inApp }: Phone, choice: Choice) {
+  return inApp ? `If it was not saved, press and hold the ${thing(choice.video)}.` : `Saved. Now ${later(choice)}`;
 }
 
 /** How sharing ended. "late" means that the browser wants a fresh tap. */

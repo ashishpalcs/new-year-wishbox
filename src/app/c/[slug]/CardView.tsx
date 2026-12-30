@@ -8,6 +8,7 @@ import { DeleteCard } from "@/components/DeleteCard";
 import { Envelope } from "@/components/Envelope";
 import { Icon } from "@/components/Icon";
 import { SharePanel } from "@/components/ShareBox";
+import type { ShareTarget } from "@/components/ShareStudio";
 import { useDraft } from "@/lib/draft";
 import { LoadNote, useLoaded } from "@/lib/load";
 import { music } from "@/lib/music";
@@ -21,7 +22,7 @@ const loadStudio = () => import("@/components/ShareStudio").then((m) => m.ShareS
 /** What the receiver sees: a sealed envelope, and after a tap the card with its song. */
 export function CardView({ wish, to, slug }: { wish: Revealed; to: string; slug: string }) {
   const [state, setState] = useState<"sealed" | "opening" | "open">("sealed");
-  const [sharing, setSharing] = useState(false);
+  const [sharing, setSharing] = useState<ShareTarget | null>(null);
   const studio = useLoaded(loadStudio);
   const ShareStudio = studio.value;
   const { change } = useDraft("card");
@@ -30,7 +31,7 @@ export function CardView({ wish, to, slug }: { wish: Revealed; to: string; slug:
   // The sender, looking at their own card.
   const made = useSyncExternalStore(never, () => madeHere(slug), () => null);
   const source = { ...wish, kind: "card" as const, to, from, year: newYear() };
-  useLayoutEffect(() => () => setSharing(false), []);
+  useLayoutEffect(() => () => setSharing(null), []);
 
   if (state !== "open") {
     return (
@@ -69,17 +70,30 @@ export function CardView({ wish, to, slug }: { wish: Revealed; to: string; slug:
             <Link href="/card" className="btn w-full" onClick={() => change({ to: from })}>
               Send one back
             </Link>
-            <button
-              type="button"
-              className="btn-quiet w-full gap-2"
-              onClick={() => {
-                setSharing(true);
-                void studio.open();
-              }}
-            >
-              <Icon name="share" />
-              Save or share
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className="btn-quiet w-full gap-2 px-3"
+                onClick={() => {
+                  setSharing("status");
+                  void studio.open();
+                }}
+              >
+                <Icon name="status" className="text-gold" />
+                WA Status
+              </button>
+              <button
+                type="button"
+                className="btn-quiet w-full gap-2 px-3"
+                onClick={() => {
+                  setSharing("story");
+                  void studio.open();
+                }}
+              >
+                <Icon name="instagram" className="text-gold" />
+                Insta Story
+              </button>
+            </div>
             {sharing && !ShareStudio && <LoadNote state={studio.state} />}
             <p className="pt-3 text-mist">
               Want wishes that stay sealed till midnight?{" "}
@@ -90,7 +104,7 @@ export function CardView({ wish, to, slug }: { wish: Revealed; to: string; slug:
           </>
         )}
       </div>
-      {sharing && ShareStudio && <ShareStudio source={source} caption={`${from} made me this New Year card: ${link}`} url={link} onClose={() => setSharing(false)} />}
+      {sharing && ShareStudio && <ShareStudio source={source} caption={`${from} made me this New Year card: ${link}`} url={link} start={sharing} defaultWish onClose={() => setSharing(null)} />}
     </div>
   );
 }

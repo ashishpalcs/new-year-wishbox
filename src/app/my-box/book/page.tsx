@@ -6,6 +6,7 @@ import { currentBox } from "@/lib/auth";
 import { boxById, openedGifts } from "@/lib/store";
 import { localYear } from "@/lib/unlock";
 import { PrintButton } from "./PrintButton";
+import { ShareWishButton } from "./ShareWishButton";
 
 export const metadata: Metadata = { title: "My wishes", robots: { index: false, follow: false } };
 
@@ -33,10 +34,11 @@ async function Book() {
       </div>
     );
   }
+  const year = localYear(box.unlockAt, box.timezone);
   return (
     <div className="book">
       <h1 className="text-center text-4xl [overflow-wrap:anywhere] sm:text-5xl">
-        {box.ownerName}&rsquo;s wishes for {localYear(box.unlockAt, box.timezone)}
+        {box.ownerName}&rsquo;s wishes for {year}
       </h1>
       <PrintButton />
       <ul className="mt-6 grid gap-5 sm:grid-cols-2">
@@ -51,6 +53,19 @@ async function Book() {
               <p className="mt-2 [overflow-wrap:anywhere]">{g.senderName ? `From ${g.senderName}` : "Anonymous"}</p>
               {/* eslint-disable-next-line @next/next/no-img-element -- private, already small, and only for this owner */}
               {g.photo && <img src={`/api/gift/${g.id}/photo`} alt={`Photo from ${g.senderName ?? "someone"}`} className="mt-3 w-full rounded-lg" />}
+              <ShareWishButton
+                source={{
+                  kind: "card",
+                  card: g.card,
+                  to: box.ownerName,
+                  message: g.message,
+                  from: g.senderName ?? "Anonymous",
+                  promise: g.promise,
+                  photo: g.photo ? `/api/gift/${g.id}/photo` : null,
+                  year,
+                }}
+                caption={g.senderName ? `A New Year wish from ${g.senderName}. Thank you!` : "A New Year wish from my box."}
+              />
             </div>
           </li>
         ))}

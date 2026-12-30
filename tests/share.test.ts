@@ -86,8 +86,10 @@ describe("words", () => {
   const phone = (change: Partial<Phone>): Phone => ({ apple: false, inApp: false, shares: true, films: true, ...change });
   it("names the main button after what it does", () => {
     expect(mainLabel(phone({}), { spot: "status", video: false })).toBe("Put it on my Status");
+    expect(mainLabel(phone({}), { spot: "status", video: false, app: "instagram" })).toBe("Post to Insta Story");
     expect(mainLabel(phone({}), { spot: "chat", video: true })).toBe("Send on WhatsApp");
     expect(mainLabel(phone({ shares: false }), { spot: "status", video: false })).toBe("Save the picture");
+    expect(mainLabel(phone({ shares: false }), { spot: "status", video: false, app: "instagram" })).toBe("Save the picture");
     expect(mainLabel(phone({ shares: false }), { spot: "chat", video: true })).toBe("Save the video");
   });
   it("says what to do next, in plain words that fit two lines on the smallest phone", () => {
@@ -96,11 +98,19 @@ describe("words", () => {
       const p = phone({ apple, inApp, shares });
       said.push(nextStep(p, { spot, video }), savedText(p, { spot, video }), waitText({ spot, video }));
       expect(nextStep(p, { spot, video }).includes("copied")).toBe(apple && shares);
+      if (spot === "status") {
+        const ig = { spot, video, app: "instagram" as const };
+        said.push(nextStep(p, ig), savedText(p, ig), waitText(ig));
+        expect(nextStep(p, ig).includes("Instagram")).toBe(true);
+      }
     }
     expect(said.every((t) => t.length <= 90 && !/[!\u2013\u2014]| - /.test(t))).toBe(true);
     expect(waitText({ spot: "chat", video: true })).toBe("Please keep this open for a moment. Then send it in a chat on WhatsApp.");
+    expect(waitText({ spot: "status", video: true, app: "instagram" })).toBe("Please keep this open for a moment. Then add it to your Instagram Story.");
     expect(nextStep(phone({}), { spot: "status", video: false })).toBe("Choose WhatsApp, then My status.");
+    expect(nextStep(phone({}), { spot: "status", video: false, app: "instagram" })).toBe("Choose Instagram, then Stories. The link is copied for a link sticker.");
     expect(nextStep(phone({ shares: false }), { spot: "status", video: false })).toBe("Then add it to your Status in WhatsApp.");
+    expect(nextStep(phone({ shares: false }), { spot: "status", video: false, app: "instagram" })).toBe("Then add it to your Instagram Story.");
     expect(nextStep(phone({ shares: false, inApp: true }), { spot: "status", video: false })).toMatch(/^Press and hold the picture/);
   });
 });

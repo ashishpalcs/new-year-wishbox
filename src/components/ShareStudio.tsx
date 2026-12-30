@@ -13,6 +13,7 @@ import { Segments } from "./Segments";
 import { Sheet } from "./Sheet";
 
 type Spot = Choice["spot"];
+export type ShareTarget = "status" | "story" | "chat";
 type Picture = { file: File; spot: Spot; mood: Mood; small: string; took: number };
 
 const TITLE = { box: "Share your wish box", card: "Share this card", thanks: "Thank everyone" };
@@ -106,26 +107,28 @@ function useClip(source: PosterSource, options: PosterOptions, wanted: boolean, 
   return { clip, percent: progress.key === key ? progress.percent : 0 };
 }
 
-/** The window for sending a picture or a video to WhatsApp. `caption` holds the link, `url` is the link alone. */
-export function ShareStudio({ source: given, caption: words, url: link, start = "status", onClose }: { source: PosterSource; caption: string; url: string; start?: Spot; onClose: () => void }) {
+/** The window for sending a picture or a video to WhatsApp or Instagram Story. `caption` holds the link, `url` is the link alone. */
+export function ShareStudio({ source: given, caption: words, url: link, start = "status", defaultWish = false, onClose }: { source: PosterSource; caption: string; url: string; start?: ShareTarget; defaultWish?: boolean; onClose: () => void }) {
   const [source] = useState(given); // A new gift arriving meanwhile must not redraw the picture.
   const card = source.kind === "card" ? source : null;
   const has = { names: !!(card?.to || card?.from), wish: !!card?.message.trim(), photo: !!card?.photo };
   const silent = card?.card.song === "none";
   const known = useSyncExternalStore(never, () => (phone ??= readPhone()), () => ANY);
 
-  const [spot, setSpot] = useState<Spot>(start);
+  const [target, setTarget] = useState<ShareTarget>(start);
+  const spot: Spot = target === "chat" ? "chat" : "status";
+  const isStory = target === "story";
   const origin = useOrigin();
   // The link of a card opens all of it, whatever the picture shows. That is for a chat, not for everyone.
   const open = !!card && spot === "status";
   const url = open ? `${origin}/card` : link;
   const caption = open ? statusText(url) : words;
   const [mood, setMood] = useState<Mood>("midnight");
-  // Everyone in the phone book can see a Status, so names on a card are left out there at first.
+  // Everyone in the phone book can see a Status or Story, so names on a card are left out there at first.
   const [names, setNames] = useState({ status: !card, chat: true });
-  // Some of the ready wishes begin with the name.
+  // Some of the ready wishes begin with the name. Received cards can show the wish right away.
   const named = [card?.to, card?.from].some((n) => n?.trim() && card?.message.includes(n.trim()));
-  const [wish, setWish] = useState({ status: has.wish && !named, chat: has.wish });
+  const [wish, setWish] = useState({ status: has.wish && (defaultWish || !named), chat: has.wish });
   const [photo, setPhoto] = useState(false);
   const [video, setVideo] = useState(false);
   const [films, setFilms] = useState<boolean | null>(null);
@@ -171,7 +174,7 @@ export function ShareStudio({ source: given, caption: words, url: link, start = 
   }, [drawn, known.films, silent]);
 
   const able: Phone = { ...known, shares: known.shares && !blocked };
-  const choice: Choice = { spot, video };
+  const choice: Choice = { spot, video, app: isStory ? "instagram" : "whatsapp" };
   const file = video ? clip : picture?.file;
 
   /** Any change makes the last message out of date. */
@@ -186,7 +189,8 @@ export function ShareStudio({ source: given, caption: words, url: link, start = 
     else setByHand(text);
   };
   const share = async () => {
-    const end = await shareFile(file!, caption, able.apple);
+    // Instagram ignores caption text, and Apple drops one of the two when both are sent.
+    const end = await shareFile(file!, caption, able.apple || isStory);
     setLate(end === "late" && !late);
     if (end === "sent") {
       setNote({ text: "Lovely. It is on its way.", good: true });
@@ -205,7 +209,8 @@ export function ShareStudio({ source: given, caption: words, url: link, start = 
     tapped.current = e.timeStamp;
     if (!able.shares) return save();
     // Both have to begin inside this tap. Copying goes first, because sharing uses the tap up.
-    if (able.apple) void copy(caption, e.currentTarget, "The link is copied. Paste it as the caption.");
+    if (isStory) void copy(url, e.currentTarget, "The link is copied. Add it as a link sticker on your Story.");
+    else if (able.apple) void copy(caption, e.currentTarget, "The link is copied. Paste it as the caption.");
     void share();
   };
 
@@ -214,7 +219,7 @@ export function ShareStudio({ source: given, caption: words, url: link, start = 
     <>
       <Sheet title={TITLE[source.kind]} onClose={onClose} className="share-sheet">
         <div className="share-body">
-          <Segments label="Where to share" value={spot} options={[["status", "My Status"], ["chat", "A chat"]]} onPick={(to) => change(() => setSpot(to))} className="mr-13 shrink-0" />
+          <Segments label="Where to share" value={target} options={[["status", "Status"], ["story", "Story"], ["chat", "Chat"]]} onPick={(to) => change(() => setTarget(to))} className="mr-13 shrink-0" />
           <div className="mt-3 flex min-h-49 flex-1 gap-3">
             <div className="share-stage min-w-0 flex-1">
               <div className="share-message shadow-xl shadow-night/60" data-spot={last?.spot ?? spot}>
@@ -265,7 +270,7 @@ export function ShareStudio({ source: given, caption: words, url: link, start = 
               <Making percent={percent} onStop={() => change(() => setVideo(false))} />
             ) : (
               <button type="button" className="btn w-full gap-2.5" disabled={!file} onClick={main}>
-                <Icon name={able.shares ? "whatsapp" : "save"} className="size-6" />
+                <Icon name={able.shares ? (isStory ? "instagram" : "whatsapp") : "save"} className="size-6" />
                 {late ? "Tap once more to share" : mainLabel(able, choice)}
               </button>
             )}
@@ -300,7 +305,7 @@ export function ShareStudio({ source: given, caption: words, url: link, start = 
                 Save
               </button>
             )}
-            <button type="button" className={quiet} onClick={(e) => void copy(url, e.currentTarget, "Link copied. Now paste it in WhatsApp.")}>
+            <button type="button" className={quiet} onClick={(e) => void copy(url, e.currentTarget, isStory ? "Link copied. Add it as a link sticker on your Story." : "Link copied. Now paste it in WhatsApp.")}>
               <Icon name="link" />
               Copy link
             </button>

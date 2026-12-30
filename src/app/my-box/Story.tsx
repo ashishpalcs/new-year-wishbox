@@ -6,6 +6,7 @@ import { CardReveal, isStill } from "@/components/CardReveal";
 import { ErrorText } from "@/components/ErrorText";
 import { Gift } from "@/components/Gift";
 import { Icon } from "@/components/Icon";
+import type { ShareTarget } from "@/components/ShareStudio";
 import { Stage } from "@/components/Stage";
 import { REACTION_ART } from "@/components/art/reactions";
 import { LoadNote, useLoaded } from "@/lib/load";
@@ -69,7 +70,7 @@ function OpenedCard({ gift, title, quick, owner, year, onOpened, onDeleted, onNe
   const [inside, setInside] = useState<OpenedGift | null>(null);
   const [error, setError] = useState("");
   const [tries, setTries] = useState(0);
-  const [sharing, setSharing] = useState(false);
+  const [sharing, setSharing] = useState<ShareTarget | null>(null);
   const studio = useLoaded(loadStudio);
   const ShareStudio = studio.value;
   const [more, setMore] = useState(false);
@@ -123,11 +124,14 @@ function OpenedCard({ gift, title, quick, owner, year, onOpened, onDeleted, onNe
             <button type="button" className="btn w-full" onClick={onNext ?? onClose}>
               {onNext ? "Open the next gift" : again ? "Back to my box" : "That was the last one"}
             </button>
-            <div className="flex justify-center gap-x-3">
-              <button type="button" className="link flex min-h-11 items-center gap-2 px-2" onClick={() => { setSharing(true); void studio.open(); }}>
-                <Icon name="share" className="text-gold" /> Save or share
+            <div className="flex flex-wrap justify-center gap-x-2">
+              <button type="button" className="link flex min-h-11 items-center gap-1.5 px-2 text-sm sm:text-base" onClick={() => { setSharing("status"); void studio.open(); }}>
+                <Icon name="status" className="text-gold" /> WA Status
               </button>
-              <button type="button" className="link flex min-h-11 items-center gap-2 px-2" aria-expanded={more} onClick={() => setMore(!more)}>
+              <button type="button" className="link flex min-h-11 items-center gap-1.5 px-2 text-sm sm:text-base" onClick={() => { setSharing("story"); void studio.open(); }}>
+                <Icon name="instagram" className="text-gold" /> Insta Story
+              </button>
+              <button type="button" className="link flex min-h-11 items-center gap-1.5 px-2 text-sm sm:text-base" aria-expanded={more} onClick={() => setMore(!more)}>
                 <Icon name="more" className="text-gold" /> More
               </button>
             </div>
@@ -183,7 +187,9 @@ function OpenedCard({ gift, title, quick, owner, year, onOpened, onDeleted, onNe
           source={{ kind: "card", card: inside.card, to: owner, message: inside.message, from: sender ?? "Anonymous", promise: inside.promise, photo: inside.photo ? `/api/gift/${id}/photo` : null, year }}
           caption={sender ? `A New Year wish from ${sender}. Thank you! ${location.origin}` : `A New Year wish from my box. ${location.origin}`}
           url={location.origin}
-          onClose={() => setSharing(false)}
+          start={sharing}
+          defaultWish
+          onClose={() => setSharing(null)}
         />
       )}
     </Stage>

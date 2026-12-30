@@ -212,7 +212,7 @@ async function cardParts(source: CardSource, options: PosterOptions, kit: Kit): 
   const from = options.showNames ? source.from.trim() : "";
   const body = options.showWish ? source.message.trim() : "";
   const promise = (body && source.promise?.trim()) || "";
-  const text = { dear: to && !greets(body, to) ? `Dear ${to},` : "", body, sign: from && `From ${from}` };
+  const text = { dear: to && !greets(body, to) ? `Dear ${to},` : "", body, sign: from && (from === "Anonymous" ? "Anonymous" : `From ${from}`) };
   await loadWords([[card.font, `${card.title} ${text.dear} ${body} ${text.sign}`], [style.face, `For for ${to} From ${from} A New Year card you`], ["hand", promise], ["strong", `${from} I promise you promises`], ["classic", "Wish Box"], ["body", address()]]);
   if (shape === "link") return cardLink(source, to, style, kit);
 
