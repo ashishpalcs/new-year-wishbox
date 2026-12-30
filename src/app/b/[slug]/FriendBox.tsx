@@ -261,6 +261,20 @@ export function FriendBox(box: Visit) {
             )}
           </form>
         )}
+
+        {step === 0 && !sent && !full && !box.owns && (
+          <div className="mt-5 text-center">
+            <p className="mb-3 text-sm text-mist">Want one for yourself, or just want to send a card?</p>
+            <div className="flex flex-wrap justify-center gap-2.5">
+              <Link href={mine.length > 0 ? "/my-box" : "/create"} className="btn-quiet min-h-11 px-5 py-2 text-base">
+                {mine.length > 0 ? "Go to my box" : "Create your own wish box"}
+              </Link>
+              <Link href="/card" className="btn-quiet min-h-11 px-5 py-2 text-base">
+                Make a New Year card
+              </Link>
+            </div>
+          </div>
+        )}
       </div>
 
       {showing && (
