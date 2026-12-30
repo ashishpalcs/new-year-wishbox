@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     "free New Year card maker",
   ],
   verification: {
-    google: "4reuEOlQL2IQUt8HVjhU2uscNtv2HjwVI32EGJRQOpc",
+    google: "iHMxX8ri5vZrSNRo5i-s7rTjvn0eS8BpG379LJw9bJY",
   },
   robots: {
     index: true,
