@@ -9,7 +9,7 @@ const isTarget = (value: string): value is "box" | "gift" | "card" =>
 /** Serves any photo, voice wish, or link preview to an authenticated admin. */
 export async function GET(
   req: Request,
-  { params }: RouteContext<"/api/admin/media/[target]/[id]/[kind]">,
+  { params }: RouteContext<"/api/faah/media/[target]/[id]/[kind]">,
 ) {
   if (!(await isAdmin())) {
     return new Response("Unauthorized", { status: 401, headers: { "cache-control": "no-store" } });

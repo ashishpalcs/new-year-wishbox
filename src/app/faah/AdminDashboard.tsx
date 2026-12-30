@@ -351,11 +351,11 @@ export function AdminDashboard({
                     {g.hasPhoto && (
                       <div className="space-y-1.5">
                         <PhotoPrint
-                          source={`/api/admin/media/gift/${g.id}/photo`}
+                          source={`/api/faah/media/gift/${g.id}/photo`}
                           alt={`Photo from ${g.senderName ?? "Anonymous"} to ${g.ownerName}`}
                         />
                         <a
-                          href={`/api/admin/media/gift/${g.id}/photo?download=1`}
+                          href={`/api/faah/media/gift/${g.id}/photo?download=1`}
                           className="link inline-block text-xs text-mist"
                         >
                           Download photo ({formatBytes(g.photoSize)})
@@ -365,11 +365,11 @@ export function AdminDashboard({
                     {g.hasVoice && (
                       <div className="space-y-1.5 self-center">
                         <VoicePlayer
-                          source={`/api/admin/media/gift/${g.id}/voice`}
+                          source={`/api/faah/media/gift/${g.id}/voice`}
                           label={`Voice wish from ${g.senderName ?? "Anonymous"}`}
                         />
                         <a
-                          href={`/api/admin/media/gift/${g.id}/voice?download=1`}
+                          href={`/api/faah/media/gift/${g.id}/voice?download=1`}
                           className="link inline-block text-xs text-mist"
                         >
                           Download voice file ({formatBytes(g.voiceSize)})
@@ -396,7 +396,7 @@ export function AdminDashboard({
                   {b.hasPreview && (
                     // eslint-disable-next-line @next/next/no-img-element -- admin preview image
                     <img
-                      src={`/api/admin/media/box/${b.id}/preview`}
+                      src={`/api/faah/media/box/${b.id}/preview`}
                       alt={`Preview for ${b.ownerName}'s box`}
                       className="size-16 shrink-0 rounded-xl border border-line object-cover"
                     />
@@ -452,7 +452,7 @@ export function AdminDashboard({
                     {c.hasPreview && (
                       // eslint-disable-next-line @next/next/no-img-element -- admin preview image
                       <img
-                        src={`/api/admin/media/card/${c.id}/preview`}
+                        src={`/api/faah/media/card/${c.id}/preview`}
                         alt={`Preview for card ${c.slug}`}
                         className="size-14 shrink-0 rounded-xl border border-line object-cover"
                       />
@@ -498,11 +498,11 @@ export function AdminDashboard({
                     {c.hasPhoto && (
                       <div className="space-y-1.5">
                         <PhotoPrint
-                          source={`/api/admin/media/card/${c.id}/photo`}
+                          source={`/api/faah/media/card/${c.id}/photo`}
                           alt={`Photo on card from ${c.senderName}`}
                         />
                         <a
-                          href={`/api/admin/media/card/${c.id}/photo?download=1`}
+                          href={`/api/faah/media/card/${c.id}/photo?download=1`}
                           className="link inline-block text-xs text-mist"
                         >
                           Download photo ({formatBytes(c.photoSize)})
@@ -512,11 +512,11 @@ export function AdminDashboard({
                     {c.hasVoice && (
                       <div className="space-y-1.5 self-center">
                         <VoicePlayer
-                          source={`/api/admin/media/card/${c.id}/voice`}
+                          source={`/api/faah/media/card/${c.id}/voice`}
                           label={`Voice wish from ${c.senderName}`}
                         />
                         <a
-                          href={`/api/admin/media/card/${c.id}/voice?download=1`}
+                          href={`/api/faah/media/card/${c.id}/voice?download=1`}
                           className="link inline-block text-xs text-mist"
                         >
                           Download voice file ({formatBytes(c.voiceSize)})

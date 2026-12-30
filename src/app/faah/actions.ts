@@ -26,11 +26,11 @@ export async function adminSignIn(_: AdminLoginState, formData: FormData): Promi
     path: "/",
     maxAge: 60 * 60 * 24 * 7, // 7 days
   });
-  revalidatePath("/admin");
+  revalidatePath("/faah");
   return {};
 }
 
 export async function adminSignOut() {
   (await cookies()).delete(ADMIN_COOKIE);
-  revalidatePath("/admin");
+  revalidatePath("/faah");
 }
